@@ -1,0 +1,33 @@
+# Local infrastructure for Prism: PostgreSQL (source of truth) and Redis (streams, cache, pub/sub).
+# Non-default host ports (5433, 6380) avoid clashing with a locally installed Postgres/Redis.
+# Postgres data is bind-mounted into ./.data on this drive (not a Docker named volume, which would
+# live inside Docker Desktop's virtual disk). Redis runs without persistence: it only holds
+# transient streams/cache, and Postgres is the source of truth.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: prism
+      POSTGRES_PASSWORD: prism
+      POSTGRES_DB: prism
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./.data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prism"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

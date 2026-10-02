@@ -1,0 +1,41 @@
+{
+  "name": "prism",
+  "version": "0.1.0",
+  "description": "Feature-flag and experimentation platform with time-travel evaluation, change simulation, drift auditing and interaction detection.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "migrate": "tsx src/migrate.ts",
+    "prism": "tsx src/cli/prism.ts",
+    "seed": "tsx src/cli/prism.ts seed",
+    "test": "vitest run",
+    "test:python": "python packages/sdk-python/test_conformance.py",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src packages scripts tests",
+    "format": "prettier --write .",
+    "gen-conformance": "tsx scripts/gen-conformance.ts",
+    "simulate-stats": "tsx scripts/simulate-stats.ts",
+    "bench": "tsx scripts/bench.ts"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "ioredis": "^5.4.2",
+    "pg": "^8.13.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.11.10",
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.1",
+    "vitest": "^2.1.8"
+  }
+}

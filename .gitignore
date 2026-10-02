@@ -1,0 +1,6 @@
+node_modules
+.env
+*.log
+.prism-snapshot*.json
+__pycache__
+.data
