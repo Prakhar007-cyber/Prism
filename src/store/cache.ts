@@ -24,6 +24,8 @@ import { compile, type Compiled } from '../core/evaluate';
 import type { ConfigDoc } from '../core/types';
 import { notFound } from '../http';
 
+export type CacheMode = 'memory' | 'redis' | 'none';
+
 const memory = new Map<number, Compiled>();
 const latestSeen = new Map<number, number>();
 const historical = new Map<string, Compiled>(); // `${env}:${version}` -> compiled (small LRU)
@@ -74,7 +76,7 @@ async function loadLatestFromDb(envId: number): Promise<{ version: number; doc: 
   return r.rows[0];
 }
 
-export async function getServing(envId: number, mode = config.CACHE_MODE): Promise<Compiled> {
+export async function getServing(envId: number, mode: CacheMode = config.CACHE_MODE): Promise<Compiled> {
   if (mode === 'memory') {
     const hit = memory.get(envId);
     if (hit) return hit;

@@ -55,3 +55,8 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   log('unhandled error', err);
   res.status(500).json({ error: { code: 'internal', message: 'internal server error' } });
 }
+
+/** A route parameter as a string (Express 5 types params as string | string[]). */
+export function param(req: Request, name: string): string {
+  return String(req.params[name]);
+}
