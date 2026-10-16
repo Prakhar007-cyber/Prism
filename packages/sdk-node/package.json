@@ -1,0 +1,8 @@
+{
+  "name": "@prism/sdk-node",
+  "version": "0.1.0",
+  "description": "Prism Node.js SDK: local flag evaluation, SSE updates, event batching.",
+  "type": "module",
+  "main": "src/index.ts",
+  "private": true
+}
