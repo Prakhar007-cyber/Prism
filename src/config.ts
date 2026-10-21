@@ -20,6 +20,7 @@ const schema = z.object({
   MAX_STREAM_LENGTH: z.coerce.number().int().positive().default(200_000),
   CONSUMER_BATCH: z.coerce.number().int().positive().default(100),
   CONSUMER_MAX_DELIVERIES: z.coerce.number().int().positive().default(3),
+  CONSUMER_RECLAIM_IDLE_MS: z.coerce.number().int().positive().default(5000),
   ROLLUP_INTERVAL_MS: z.coerce.number().int().positive().default(30_000),
   SCHEDULER_INTERVAL_MS: z.coerce.number().int().positive().default(5_000),
   PRISM_LOG: z.enum(['info', 'silent']).default('info'),
