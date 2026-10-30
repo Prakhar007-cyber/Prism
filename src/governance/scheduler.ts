@@ -8,7 +8,40 @@
  */
 import { pool } from '../db';
 import { config, log } from '../config';
-import { publishDraft } from '../store/versions';
+import { HttpError, notFound } from '../http';
+import { createDraft, getCurrent, publishDraft, submitDraft } from '../store/versions';
+
+/**
+ * Scheduled ramp: one scheduled draft per step, each setting the fallthrough to
+ * [target: p%, offVariation: rest]. The target is listed first, so each step is a monotonic ramp
+ * (see core/hash.ts). Each draft snapshots the flag as it is now, so an unrelated edit to the
+ * same flag made mid-ramp is overwritten by the next step; the simulator shows that before it happens.
+ */
+export async function scheduleRamp(
+  envId: number,
+  flagKey: string,
+  target: string,
+  steps: Array<{ percent: number; at: Date }>,
+  actor: string,
+): Promise<Array<{ draftId: number; percent: number; at: Date; status: string }>> {
+  const flag = (await getCurrent(pool, envId)).doc.flags[flagKey];
+  if (!flag) throw notFound(`flag "${flagKey}"`);
+  if (!flag.variations.some((v) => v.key === target)) throw new HttpError(422, 'invalid_ramp', `no variation "${target}"`);
+  if (target === flag.offVariation) throw new HttpError(422, 'invalid_ramp', 'target must differ from offVariation');
+  const out = [];
+  for (const step of [...steps].sort((a, b) => a.at.getTime() - b.at.getTime())) {
+    const w = Math.round(step.percent * 100);
+    const rollout = [{ variation: target, weight: w }, { variation: flag.offVariation, weight: 10000 - w }];
+    const draft = await createDraft(
+      envId,
+      { flags: { [flagKey]: { ...flag, fallthrough: { rollout } } } },
+      { actor, message: `ramp ${flagKey} to ${step.percent}%`, scheduledAt: step.at },
+    );
+    const r = await submitDraft(draft.id, actor);
+    out.push({ draftId: draft.id, percent: step.percent, at: step.at, status: r.status });
+  }
+  return out;
+}
 
 export async function publishDueDrafts(now = new Date()): Promise<number[]> {
   const due = await pool.query(

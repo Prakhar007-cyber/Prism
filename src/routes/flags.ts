@@ -17,6 +17,7 @@ import {
   approveDraft, createDraft, getCurrent, getDraft, getVersion, listDrafts, listVersions, publishChanges,
   rejectDraft, rollback, submitDraft,
 } from '../store/versions';
+import { scheduleRamp } from '../governance/scheduler';
 
 export const flagsRouter = Router();
 const admin = requireKey('admin');
@@ -95,6 +96,16 @@ flagsRouter.post('/envs/:envId/flags/:key/kill', admin, async (req, res) => {
     actor: authOf(res).actor, action: on ? 'kill_switch_on' : 'kill_switch_off', message: `kill switch ${on ? 'ON' : 'OFF'} for ${flag.key}`,
   });
   res.json({ flag: flag.key, killSwitch: on, version });
+});
+
+/** Scheduled rollout: body {target, steps: [{percent, at}]}. Each step becomes a scheduled draft. */
+flagsRouter.post('/envs/:envId/flags/:key/ramp', admin, async (req, res) => {
+  const { envId } = await envForAdmin(res, param(req, 'envId'));
+  const body = parse(
+    z.object({ target: z.string().min(1), steps: z.array(z.object({ percent: z.number().min(0).max(100), at: z.coerce.date() })).min(1).max(20) }),
+    req.body,
+  );
+  res.status(201).json(await scheduleRamp(envId, param(req, 'key'), body.target, body.steps, authOf(res).actor));
 });
 
 // ------------------------------------------------------------------ segments
