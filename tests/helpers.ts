@@ -38,3 +38,14 @@ export function boolFlag(key: string, onPercent: number, extra: Partial<FlagConf
     ...extra,
   };
 }
+
+/** Polls `check` every 50 ms until it returns true, or throws after `timeoutMs`. */
+export async function waitFor(check: () => Promise<boolean>, timeoutMs = 10_000): Promise<void> {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    if (await check()) return;
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  throw new Error('timed out waiting for condition');
+}
+

@@ -8,20 +8,12 @@ import { keys, redis } from '../../src/redis';
 import { replayDeadLetters } from '../../src/pipeline/consumer';
 import { rollupExperiment } from '../../src/pipeline/rollup';
 import { startServer, type Running } from '../../src/server';
+import { waitFor } from '../helpers';
 
 let srv: Running;
 let base: string;
 let key: string;
 let envId: number;
-
-export async function waitFor(check: () => Promise<boolean>, timeoutMs = 10_000): Promise<void> {
-  const until = Date.now() + timeoutMs;
-  while (Date.now() < until) {
-    if (await check()) return;
-    await new Promise((r) => setTimeout(r, 50));
-  }
-  throw new Error('timed out waiting for condition');
-}
 
 const post = (events: unknown[]) =>
   fetch(`${base}/v1/events`, {
