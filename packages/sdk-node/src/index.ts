@@ -151,6 +151,11 @@ export class PrismClient {
     return this.events.pending;
   }
 
+  /** Events dropped because the buffer overflowed or the server rejected a batch as invalid. */
+  get droppedEvents(): number {
+    return this.events.dropped;
+  }
+
   flush(): Promise<void> {
     return this.events.flush();
   }

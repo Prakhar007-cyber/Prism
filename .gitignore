@@ -4,3 +4,4 @@ node_modules
 .prism-snapshot*.json
 __pycache__
 .data
+.prism-cli.json
