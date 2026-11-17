@@ -54,10 +54,18 @@ export async function buildReport(envId: number, experimentKey: string): Promise
   const control = variants[0].variation;
   const alpha = bonferroni(exp.alpha, variants.length - 1);
 
-  const counts = await pool.query(
-    'SELECT variation, count(*)::int AS n FROM exposures WHERE env_id = $1 AND experiment_key = $2 GROUP BY variation',
-    [envId, experimentKey],
+  // Exposed units per variant: the rollup already has them (units of the primary metric), so the
+  // report never scans the exposures table. Before the first rollup, count exposures directly.
+  let counts = await pool.query(
+    'SELECT variation, units::int AS n FROM experiment_rollups WHERE env_id = $1 AND experiment_key = $2 AND metric_key = $3',
+    [envId, experimentKey, exp.primary_metric],
   );
+  if (counts.rowCount === 0) {
+    counts = await pool.query(
+      'SELECT variation, count(*)::int AS n FROM exposures WHERE env_id = $1 AND experiment_key = $2 GROUP BY variation',
+      [envId, experimentKey],
+    );
+  }
   const exposed = new Map<string, number>(counts.rows.map((r) => [r.variation, r.n]));
   const srm = srmTest(variants.map((v) => exposed.get(v.variation) ?? 0), variants.map((v) => v.weight));
   const srmWarning = srm.mismatch

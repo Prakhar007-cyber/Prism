@@ -33,3 +33,27 @@ export const config: AppConfig = schema.parse(process.env);
 export function log(...args: unknown[]): void {
   if (config.PRISM_LOG !== 'silent') console.log('[prism]', ...args);
 }
+
+/**
+ * Runs `task` every `intervalMs`, but never two runs at once: the next run is scheduled only after
+ * the previous one finishes. (setInterval would start a new rollup while a slow one is still
+ * running, and on a large experiment those runs pile up and fight over the database.)
+ * Returns a stop function.
+ */
+export function repeatWithoutOverlap(name: string, intervalMs: number, task: () => Promise<unknown>): () => void {
+  let stopped = false;
+  let timer: NodeJS.Timeout;
+  const run = async () => {
+    try {
+      await task();
+    } catch (err) {
+      log(`${name} error`, err);
+    }
+    if (!stopped) timer = setTimeout(run, intervalMs);
+  };
+  timer = setTimeout(run, intervalMs);
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}

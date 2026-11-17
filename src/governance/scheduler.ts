@@ -7,7 +7,7 @@
  * publishes drafts still in an open state, so a draft is published exactly once.
  */
 import { pool } from '../db';
-import { config, log } from '../config';
+import { config, log, repeatWithoutOverlap } from '../config';
 import { HttpError, notFound } from '../http';
 import { createDraft, getCurrent, publishDraft, submitDraft } from '../store/versions';
 
@@ -62,8 +62,5 @@ export async function publishDueDrafts(now = new Date()): Promise<number[]> {
 }
 
 export function startScheduler(): () => void {
-  const timer = setInterval(() => {
-    publishDueDrafts().catch((err) => log('scheduler error', err));
-  }, config.SCHEDULER_INTERVAL_MS);
-  return () => clearInterval(timer);
+  return repeatWithoutOverlap('scheduler', config.SCHEDULER_INTERVAL_MS, () => publishDueDrafts());
 }

@@ -15,7 +15,7 @@
  * (env, event_key, unit, ts) indexes. Measured cost is in docs/benchmarks.md.
  */
 import { pool, tx } from '../db';
-import { config, log } from '../config';
+import { config, repeatWithoutOverlap } from '../config';
 
 const UNIT_COLUMN = { user: 'user_key', org: 'org_key', device: 'device_key' } as const;
 
@@ -32,6 +32,9 @@ export async function rollupExperiment(envId: number, experimentKey: string): Pr
   const unitCol = UNIT_COLUMN[exp.unit as keyof typeof UNIT_COLUMN]; // whitelisted, safe to interpolate
 
   await tx(async (c) => {
+    // The per-unit GROUP BY hashes every (exposure, event) pair; the default 4 MB work_mem makes
+    // that spill to disk at ~1M events. 64 MB for this transaction only keeps it in memory.
+    await c.query(`SET LOCAL work_mem = '64MB'`);
     for (const m of metrics) {
       const rows = await c.query(
         `WITH per_unit AS (
@@ -74,8 +77,5 @@ export async function rollupAll(): Promise<number> {
 }
 
 export function startRollups(): () => void {
-  const timer = setInterval(() => {
-    rollupAll().catch((err) => log('rollup error', err));
-  }, config.ROLLUP_INTERVAL_MS);
-  return () => clearInterval(timer);
+  return repeatWithoutOverlap('rollup', config.ROLLUP_INTERVAL_MS, rollupAll);
 }
