@@ -51,11 +51,25 @@ async function main(): Promise<void> {
     allowPositionals: true,
     strict: false,
     options: {
-      url: { type: 'string' }, key: { type: 'string' }, env: { type: 'string' }, json: { type: 'boolean' },
-      flag: { type: 'string' }, user: { type: 'string' }, at: { type: 'string' }, attrs: { type: 'string' },
-      draft: { type: 'string' }, sample: { type: 'string' }, rollout: { type: 'string' }, users: { type: 'string' },
-      refresh: { type: 'boolean' }, baseline: { type: 'string' }, mde: { type: 'string' }, variants: { type: 'string' },
-      daily: { type: 'string' }, 'min-cell': { type: 'string' }, help: { type: 'boolean', short: 'h' },
+      url: { type: 'string' },
+      key: { type: 'string' },
+      env: { type: 'string' },
+      json: { type: 'boolean' },
+      flag: { type: 'string' },
+      user: { type: 'string' },
+      at: { type: 'string' },
+      attrs: { type: 'string' },
+      draft: { type: 'string' },
+      sample: { type: 'string' },
+      rollout: { type: 'string' },
+      users: { type: 'string' },
+      refresh: { type: 'boolean' },
+      baseline: { type: 'string' },
+      mde: { type: 'string' },
+      variants: { type: 'string' },
+      daily: { type: 'string' },
+      'min-cell': { type: 'string' },
+      help: { type: 'boolean', short: 'h' },
     },
   });
   const [command, ...rest] = positionals;
@@ -68,12 +82,20 @@ async function main(): Promise<void> {
   const key = String(values.key ?? process.env.PRISM_KEY ?? saved.adminKey ?? 'prism-root-dev-key');
   const envRaw = values.env ?? process.env.PRISM_ENV ?? saved.envId;
   const ctx: CliContext = {
-    url, key, envId: envRaw === undefined ? null : Number(envRaw), serverKey: saved.serverKey, positionals: rest,
+    url,
+    key,
+    envId: envRaw === undefined ? null : Number(envRaw),
+    serverKey: saved.serverKey,
+    positionals: rest,
     opts: values as CliContext['opts'],
     api: async <T>(method: string, path: string, body?: unknown): Promise<T> => {
       const res = await fetch(url + path, {
         method,
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${key}`, 'x-prism-actor': process.env.PRISM_ACTOR ?? 'cli' },
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${key}`,
+          'x-prism-actor': process.env.PRISM_ACTOR ?? 'cli',
+        },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       const text = await res.text();
@@ -82,7 +104,8 @@ async function main(): Promise<void> {
       return data as T;
     },
     env: () => {
-      if (ctx.envId === null || Number.isNaN(ctx.envId)) throw new Error('no environment: pass --env <id>, set PRISM_ENV, or run `prism seed`');
+      if (ctx.envId === null || Number.isNaN(ctx.envId))
+        throw new Error('no environment: pass --env <id>, set PRISM_ENV, or run `prism seed`');
       return ctx.envId;
     },
   };
@@ -98,6 +121,8 @@ async function main(): Promise<void> {
 
 main().catch((err) => {
   const msg = (err as Error).message;
-  console.error(msg.includes('fetch failed') ? 'cannot reach the Prism server - is `npm run dev` running?' : `error: ${msg}`);
+  console.error(
+    msg.includes('fetch failed') ? 'cannot reach the Prism server - is `npm run dev` running?' : `error: ${msg}`,
+  );
   process.exitCode = 1;
 });

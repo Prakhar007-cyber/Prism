@@ -116,8 +116,13 @@ export class PrismClient {
     const rate = this.opts.auditSampleRate ?? 0.001;
     if (rate > 0 && Math.random() < rate) {
       this.events.push({
-        type: 'eval_sample', flagKey, configVersion: this.compiled.version, variation: r.variation,
-        bucket: r.bucket ?? null, sdk: this.opts.sdkName ?? 'node', context: ctx,
+        type: 'eval_sample',
+        flagKey,
+        configVersion: this.compiled.version,
+        variation: r.variation,
+        bucket: r.bucket ?? null,
+        sdk: this.opts.sdkName ?? 'node',
+        context: ctx,
       });
     }
     return r;
@@ -137,8 +142,13 @@ export class PrismClient {
     if (this.seenExposures.size >= 50_000) this.seenExposures.clear();
     this.seenExposures.add(dedupeKey);
     this.events.push({
-      type: 'exposure', flagKey: r.flagKey, variation: r.variation, configVersion: this.compiled?.version ?? null,
-      experimentKey: r.experiment?.key ?? null, unitKey: r.experiment?.unitKey ?? null, context: ctx,
+      type: 'exposure',
+      flagKey: r.flagKey,
+      variation: r.variation,
+      configVersion: this.compiled?.version ?? null,
+      experimentKey: r.experiment?.key ?? null,
+      unitKey: r.experiment?.unitKey ?? null,
+      context: ctx,
     });
   }
 

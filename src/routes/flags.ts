@@ -13,10 +13,8 @@ import { pool } from '../db';
 import { authOf, envForAdmin, requireKey } from '../auth';
 import { HttpError, notFound, param, parse } from '../http';
 import { changeSetSchema, flagSchema, segmentSchema, type ChangeSet, type FlagConfig } from '../core/types';
-import {
-  approveDraft, createDraft, getCurrent, getDraft, getVersion, listDrafts, listVersions, publishChanges,
-  rejectDraft, rollback, submitDraft,
-} from '../store/versions';
+import { getCurrent, getVersion, listVersions, publishChanges, rollback } from '../store/versions';
+import { approveDraft, createDraft, getDraft, listDrafts, rejectDraft, submitDraft } from '../store/drafts';
 import { scheduleRamp } from '../governance/scheduler';
 
 export const flagsRouter = Router();
@@ -56,18 +54,33 @@ const createFlagBody = z.object({
 flagsRouter.post('/envs/:envId/flags', admin, async (req, res) => {
   const { envId, projectId } = await envForAdmin(res, param(req, 'envId'));
   const body = parse(createFlagBody, req.body);
-  const variations = body.variations ?? [{ key: 'on', value: true }, { key: 'off', value: false }];
+  const variations = body.variations ?? [
+    { key: 'on', value: true },
+    { key: 'off', value: false },
+  ];
   const off = variations[variations.length - 1].key;
   const flag: FlagConfig = parse(flagSchema, {
-    key: body.key, type: body.type, variations, enabled: false, killSwitch: false, offVariation: off,
-    salt: randomBytes(4).toString('hex'), overrides: {}, prerequisites: [], rules: [], fallthrough: { variation: off },
+    key: body.key,
+    type: body.type,
+    variations,
+    enabled: false,
+    killSwitch: false,
+    offVariation: off,
+    salt: randomBytes(4).toString('hex'),
+    overrides: {},
+    prerequisites: [],
+    rules: [],
+    fallthrough: { variation: off },
   });
   const envIds = body.allEnvironments
-    ? (await pool.query('SELECT id FROM environments WHERE project_id = $1 ORDER BY id', [projectId])).rows.map((r) => r.id)
+    ? (await pool.query('SELECT id FROM environments WHERE project_id = $1 ORDER BY id', [projectId])).rows.map(
+        (r) => r.id,
+      )
     : [envId];
   const results = [];
   for (const id of envIds) {
-    if ((await getCurrent(pool, id)).doc.flags[body.key]) throw new HttpError(409, 'conflict', `flag "${body.key}" exists in env ${id}`);
+    if ((await getCurrent(pool, id)).doc.flags[body.key])
+      throw new HttpError(409, 'conflict', `flag "${body.key}" exists in env ${id}`);
     const actor = authOf(res).actor;
     const draft = await createDraft(id, { flags: { [body.key]: flag } }, { actor, message: `create flag ${body.key}` });
     results.push({ envId: id, draftId: draft.id, ...(await submitDraft(draft.id, actor)) });
@@ -92,9 +105,15 @@ flagsRouter.post('/envs/:envId/flags/:key/kill', admin, async (req, res) => {
   const { on } = parse(z.object({ on: z.boolean().default(true) }), req.body ?? {});
   const flag = (await getCurrent(pool, envId)).doc.flags[param(req, 'key')];
   if (!flag) throw notFound(`flag "${param(req, 'key')}"`);
-  const version = await publishChanges(envId, { flags: { [flag.key]: { ...flag, killSwitch: on } } }, {
-    actor: authOf(res).actor, action: on ? 'kill_switch_on' : 'kill_switch_off', message: `kill switch ${on ? 'ON' : 'OFF'} for ${flag.key}`,
-  });
+  const version = await publishChanges(
+    envId,
+    { flags: { [flag.key]: { ...flag, killSwitch: on } } },
+    {
+      actor: authOf(res).actor,
+      action: on ? 'kill_switch_on' : 'kill_switch_off',
+      message: `kill switch ${on ? 'ON' : 'OFF'} for ${flag.key}`,
+    },
+  );
   res.json({ flag: flag.key, killSwitch: on, version });
 });
 
@@ -102,7 +121,13 @@ flagsRouter.post('/envs/:envId/flags/:key/kill', admin, async (req, res) => {
 flagsRouter.post('/envs/:envId/flags/:key/ramp', admin, async (req, res) => {
   const { envId } = await envForAdmin(res, param(req, 'envId'));
   const body = parse(
-    z.object({ target: z.string().min(1), steps: z.array(z.object({ percent: z.number().min(0).max(100), at: z.coerce.date() })).min(1).max(20) }),
+    z.object({
+      target: z.string().min(1),
+      steps: z
+        .array(z.object({ percent: z.number().min(0).max(100), at: z.coerce.date() }))
+        .min(1)
+        .max(20),
+    }),
     req.body,
   );
   res.status(201).json(await scheduleRamp(envId, param(req, 'key'), body.target, body.steps, authOf(res).actor));
@@ -150,10 +175,18 @@ flagsRouter.post('/envs/:envId/rollback', admin, async (req, res) => {
 flagsRouter.post('/envs/:envId/drafts', admin, async (req, res) => {
   const { envId } = await envForAdmin(res, param(req, 'envId'));
   const body = parse(
-    z.object({ changes: changeSetSchema, message: z.string().max(500).optional(), scheduledAt: z.coerce.date().optional() }),
+    z.object({
+      changes: changeSetSchema,
+      message: z.string().max(500).optional(),
+      scheduledAt: z.coerce.date().optional(),
+    }),
     req.body,
   );
-  const draft = await createDraft(envId, body.changes, { actor: authOf(res).actor, message: body.message, scheduledAt: body.scheduledAt });
+  const draft = await createDraft(envId, body.changes, {
+    actor: authOf(res).actor,
+    message: body.message,
+    scheduledAt: body.scheduledAt,
+  });
   res.status(201).json(draft);
 });
 

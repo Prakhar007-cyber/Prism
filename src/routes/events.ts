@@ -31,8 +31,18 @@ export const eventSchema = z.discriminatedUnion('type', [
     experimentKey: z.string().nullable().optional(),
     unitKey: z.string().nullable().optional(),
   }),
-  z.object({ ...common, type: z.literal('conversion'), key: z.string().min(1).max(128), value: z.number().finite().nullable().optional() }),
-  z.object({ ...common, type: z.literal('custom'), key: z.string().min(1).max(128), value: z.number().finite().nullable().optional() }),
+  z.object({
+    ...common,
+    type: z.literal('conversion'),
+    key: z.string().min(1).max(128),
+    value: z.number().finite().nullable().optional(),
+  }),
+  z.object({
+    ...common,
+    type: z.literal('custom'),
+    key: z.string().min(1).max(128),
+    value: z.number().finite().nullable().optional(),
+  }),
   z.object({
     ...common,
     type: z.literal('eval_sample'),
@@ -63,7 +73,13 @@ eventsRouter.post('/v1/events', requireKey('server', 'client'), async (req, res)
   const backlog = await redis.xlen(keys.events);
   if (backlog >= config.MAX_STREAM_LENGTH) {
     inc('events_rejected_backpressure_total', events.length);
-    throw new HttpError(429, 'backpressure', 'ingestion backlog is full, retry later', { backlog }, { 'Retry-After': '2' });
+    throw new HttpError(
+      429,
+      'backpressure',
+      'ingestion backlog is full, retry later',
+      { backlog },
+      { 'Retry-After': '2' },
+    );
   }
 
   await redis.xadd(keys.events, '*', 'env', String(envId), 'events', JSON.stringify(events), 'at', String(Date.now()));

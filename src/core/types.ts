@@ -9,7 +9,11 @@
  */
 import { z } from 'zod';
 
-const key = z.string().min(1).max(128).regex(/^[A-Za-z0-9_.:-]+$/, 'letters, digits, _ . : - only');
+const key = z
+  .string()
+  .min(1)
+  .max(128)
+  .regex(/^[A-Za-z0-9_.:-]+$/, 'letters, digits, _ . : - only');
 
 export const OPERATORS = ['eq', 'neq', 'in', 'contains', 'startsWith', 'gt', 'lt', 'semverGt', 'regex'] as const;
 export type Operator = (typeof OPERATORS)[number];
@@ -40,10 +44,7 @@ export const weightedSchema = z
   .min(1)
   .refine((ws) => ws.reduce((s, w) => s + w.weight, 0) === 10000, 'weights must sum to 10000');
 
-export const serveSchema = z.union([
-  z.object({ variation: z.string() }),
-  z.object({ rollout: weightedSchema }),
-]);
+export const serveSchema = z.union([z.object({ variation: z.string() }), z.object({ rollout: weightedSchema })]);
 export type Serve = z.infer<typeof serveSchema>;
 
 export const ruleSchema = z.object({

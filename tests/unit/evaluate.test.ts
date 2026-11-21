@@ -24,7 +24,10 @@ describe('bucketing', () => {
   });
 
   it('maps buckets to weighted ranges in list order', () => {
-    const w = [{ variation: 'a', weight: 2500 }, { variation: 'b', weight: 7500 }];
+    const w = [
+      { variation: 'a', weight: 2500 },
+      { variation: 'b', weight: 7500 },
+    ];
     expect(pickWeighted(w, 0)).toBe('a');
     expect(pickWeighted(w, 2499)).toBe('a');
     expect(pickWeighted(w, 2500)).toBe('b');
@@ -83,16 +86,30 @@ describe('evaluation order', () => {
   const base = boolFlag('f', 0, {
     overrides: { vip: 'on' },
     rules: [
-      { id: 'india', condition: { attribute: 'country', op: 'eq', values: ['IN'] }, serve: { variation: 'on' } },
+      {
+        id: 'india',
+        condition: { attribute: 'country', op: 'eq', values: ['IN'] },
+        serve: { variation: 'on' },
+      },
       { id: 'beta', condition: { segment: 'beta' }, serve: { variation: 'on' } },
     ],
   });
-  const segments = { beta: { key: 'beta', included: ['tester'], excluded: ['banned'], condition: { attribute: 'plan', op: 'eq' as const, values: ['pro'] } } };
+  const segments = {
+    beta: {
+      key: 'beta',
+      included: ['tester'],
+      excluded: ['banned'],
+      condition: { attribute: 'plan', op: 'eq' as const, values: ['pro'] },
+    },
+  };
   const c = compile(doc({ flags: { f: base }, segments }), 7);
 
   it('override, rule, segment, fallthrough', () => {
     expect(evaluate(c, 'f', { key: 'vip' }).reason.kind).toBe('OVERRIDE');
-    expect(evaluate(c, 'f', { key: 'u', attributes: { country: 'IN' } }).reason).toMatchObject({ kind: 'RULE_MATCH', ruleId: 'india' });
+    expect(evaluate(c, 'f', { key: 'u', attributes: { country: 'IN' } }).reason).toMatchObject({
+      kind: 'RULE_MATCH',
+      ruleId: 'india',
+    });
     expect(evaluate(c, 'f', { key: 'tester' }).reason).toMatchObject({ ruleId: 'beta' });
     expect(evaluate(c, 'f', { key: 'x', attributes: { plan: 'pro' } }).variation).toBe('on');
     expect(evaluate(c, 'f', { key: 'banned', attributes: { plan: 'pro' } }).variation).toBe('off');
@@ -100,7 +117,15 @@ describe('evaluation order', () => {
   });
 
   it('missing attributes never match, even when negated', () => {
-    const f = boolFlag('g', 0, { rules: [{ id: 'r', condition: { attribute: 'country', op: 'eq', values: ['IN'], negate: true }, serve: { variation: 'on' } }] });
+    const f = boolFlag('g', 0, {
+      rules: [
+        {
+          id: 'r',
+          condition: { attribute: 'country', op: 'eq', values: ['IN'], negate: true },
+          serve: { variation: 'on' },
+        },
+      ],
+    });
     const cc = compile(doc({ flags: { g: f } }), 1);
     expect(evaluate(cc, 'g', { key: 'u' }).variation).toBe('off');
     expect(evaluate(cc, 'g', { key: 'u', attributes: { country: 'US' } }).variation).toBe('on');
@@ -108,10 +133,23 @@ describe('evaluation order', () => {
 
   it('AND/OR groups', () => {
     const f = boolFlag('g', 0, {
-      rules: [{ id: 'r', serve: { variation: 'on' }, condition: { all: [
-        { attribute: 'plan', op: 'eq', values: ['pro'] },
-        { any: [{ attribute: 'country', op: 'eq', values: ['IN'] }, { attribute: 'age', op: 'gt', values: [30] }] },
-      ] } }],
+      rules: [
+        {
+          id: 'r',
+          serve: { variation: 'on' },
+          condition: {
+            all: [
+              { attribute: 'plan', op: 'eq', values: ['pro'] },
+              {
+                any: [
+                  { attribute: 'country', op: 'eq', values: ['IN'] },
+                  { attribute: 'age', op: 'gt', values: [30] },
+                ],
+              },
+            ],
+          },
+        },
+      ],
     });
     const cc = compile(doc({ flags: { g: f } }), 1);
     expect(evaluate(cc, 'g', { key: 'u', attributes: { plan: 'pro', age: 40 } }).variation).toBe('on');
@@ -139,7 +177,10 @@ describe('prerequisites and graph', () => {
     const child = boolFlag('child', 100, { prerequisites: [{ flagKey: 'parent', variation: 'on' }] });
     const c = compile(doc({ flags: { parent, child } }), 1);
     expect(evaluate(c, 'child', { key: 'a' }).variation).toBe('on');
-    expect(evaluate(c, 'child', { key: 'b' }).reason).toMatchObject({ kind: 'PREREQUISITE_FAILED', prerequisite: 'parent' });
+    expect(evaluate(c, 'child', { key: 'b' }).reason).toMatchObject({
+      kind: 'PREREQUISITE_FAILED',
+      prerequisite: 'parent',
+    });
   });
 
   it('detects cycles and computes dependents', () => {
@@ -153,16 +194,34 @@ describe('prerequisites and graph', () => {
   });
 
   it('validates layer overlap and unknown segments', () => {
-    const f = boolFlag('f', 0, { rules: [{ id: 'r', condition: { segment: 'ghost' }, serve: { variation: 'on' } }] });
+    const f = boolFlag('f', 0, {
+      rules: [{ id: 'r', condition: { segment: 'ghost' }, serve: { variation: 'on' } }],
+    });
     const g = boolFlag('g', 0);
     const layer = { key: 'L', salt: 's' };
-    const errs = validateDoc(doc({
-      flags: { f, g },
-      experiments: {
-        e1: { key: 'e1', flagKey: 'f', salt: 'x', unit: 'user', layer: { ...layer, start: 0, end: 5000 }, variants: [{ variation: 'on', weight: 10000 }] },
-        e2: { key: 'e2', flagKey: 'g', salt: 'y', unit: 'user', layer: { ...layer, start: 4000, end: 6000 }, variants: [{ variation: 'on', weight: 10000 }] },
-      },
-    }));
+    const errs = validateDoc(
+      doc({
+        flags: { f, g },
+        experiments: {
+          e1: {
+            key: 'e1',
+            flagKey: 'f',
+            salt: 'x',
+            unit: 'user',
+            layer: { ...layer, start: 0, end: 5000 },
+            variants: [{ variation: 'on', weight: 10000 }],
+          },
+          e2: {
+            key: 'e2',
+            flagKey: 'g',
+            salt: 'y',
+            unit: 'user',
+            layer: { ...layer, start: 4000, end: 6000 },
+            variants: [{ variation: 'on', weight: 10000 }],
+          },
+        },
+      }),
+    );
     expect(errs.join('\n')).toMatch(/unknown segment "ghost"/);
     expect(errs.join('\n')).toMatch(/overlap in layer "L"/);
   });
@@ -173,14 +232,39 @@ describe('experiments and layers', () => {
     const f = boolFlag('f', 0);
     const g = boolFlag('g', 0);
     const layer = { key: 'checkout-layer', salt: 'L1' };
-    const c = compile(doc({
-      flags: { f, g },
-      experiments: {
-        e1: { key: 'e1', flagKey: 'f', salt: 'a', unit: 'user', layer: { ...layer, start: 0, end: 5000 }, variants: [{ variation: 'off', weight: 5000 }, { variation: 'on', weight: 5000 }] },
-        e2: { key: 'e2', flagKey: 'g', salt: 'b', unit: 'user', layer: { ...layer, start: 5000, end: 10000 }, variants: [{ variation: 'off', weight: 5000 }, { variation: 'on', weight: 5000 }] },
-      },
-    }), 1);
-    let both = 0, in1 = 0, in2 = 0;
+    const c = compile(
+      doc({
+        flags: { f, g },
+        experiments: {
+          e1: {
+            key: 'e1',
+            flagKey: 'f',
+            salt: 'a',
+            unit: 'user',
+            layer: { ...layer, start: 0, end: 5000 },
+            variants: [
+              { variation: 'off', weight: 5000 },
+              { variation: 'on', weight: 5000 },
+            ],
+          },
+          e2: {
+            key: 'e2',
+            flagKey: 'g',
+            salt: 'b',
+            unit: 'user',
+            layer: { ...layer, start: 5000, end: 10000 },
+            variants: [
+              { variation: 'off', weight: 5000 },
+              { variation: 'on', weight: 5000 },
+            ],
+          },
+        },
+      }),
+      1,
+    );
+    let both = 0,
+      in1 = 0,
+      in2 = 0;
     for (let i = 0; i < 20_000; i++) {
       const a = evaluate(c, 'f', { key: `u${i}` }).reason.kind === 'EXPERIMENT';
       const b = evaluate(c, 'g', { key: `u${i}` }).reason.kind === 'EXPERIMENT';
@@ -194,11 +278,28 @@ describe('experiments and layers', () => {
 
   it('org-unit experiments assign every user in an org the same variant', () => {
     const f = boolFlag('f', 0);
-    const c = compile(doc({
-      flags: { f },
-      experiments: { e: { key: 'e', flagKey: 'f', salt: 's', unit: 'org', layer: { key: 'l', salt: 'l', start: 0, end: 10000 }, variants: [{ variation: 'off', weight: 5000 }, { variation: 'on', weight: 5000 }] } },
-    }), 1);
-    const seen = new Set(Array.from({ length: 50 }, (_, i) => evaluate(c, 'f', { key: `u${i}`, attributes: { org: 'acme' } }).variation));
+    const c = compile(
+      doc({
+        flags: { f },
+        experiments: {
+          e: {
+            key: 'e',
+            flagKey: 'f',
+            salt: 's',
+            unit: 'org',
+            layer: { key: 'l', salt: 'l', start: 0, end: 10000 },
+            variants: [
+              { variation: 'off', weight: 5000 },
+              { variation: 'on', weight: 5000 },
+            ],
+          },
+        },
+      }),
+      1,
+    );
+    const seen = new Set(
+      Array.from({ length: 50 }, (_, i) => evaluate(c, 'f', { key: `u${i}`, attributes: { org: 'acme' } }).variation),
+    );
     expect(seen.size).toBe(1);
     expect(evaluate(c, 'f', { key: 'u' }).reason.kind).toBe('FALLTHROUGH'); // no org => not enrolled
   });

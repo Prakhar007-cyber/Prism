@@ -10,7 +10,7 @@ describe('distributions vs. statistical tables', () => {
     expect(normalCdf(1)).toBeCloseTo(0.841345, 5);
     expect(normalCdf(1.96)).toBeCloseTo(0.975002, 5);
     expect(normalCdf(-1.645)).toBeCloseTo(0.049985, 5);
-    expect(normalCdf(3)).toBeCloseTo(0.998650, 5);
+    expect(normalCdf(3)).toBeCloseTo(0.99865, 5);
     expect(normalQuantile(0.975)).toBeCloseTo(1.959964, 5);
     expect(normalQuantile(0.95)).toBeCloseTo(1.644854, 5);
     expect(normalQuantile(0.8)).toBeCloseTo(0.841621, 5);
@@ -93,7 +93,13 @@ describe('power analysis', () => {
 
   it('duration and Bonferroni-adjusted planning', () => {
     expect(durationDays(3841, 2, 1000, 0.5)).toBe(16);
-    const plan = planExperiment({ metric: 'conversion', baseline: 0.1, mde: 0.2, variants: 3, dailyUnits: 1000 });
+    const plan = planExperiment({
+      metric: 'conversion',
+      baseline: 0.1,
+      mde: 0.2,
+      variants: 3,
+      dailyUnits: 1000,
+    });
     expect(plan.alphaPerComparison).toBeCloseTo(0.025, 6);
     expect(plan.perVariant).toBeGreaterThan(3841);
   });

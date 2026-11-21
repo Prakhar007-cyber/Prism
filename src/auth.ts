@@ -31,7 +31,12 @@ const hashKey = (k: string) => createHash('sha256').update(k).digest('hex');
 
 export async function createApiKey(db: Db, envId: number, kind: KeyKind, name: string): Promise<string> {
   const key = `prism_${kind}_${randomBytes(16).toString('hex')}`;
-  await db.query('INSERT INTO api_keys (env_id, kind, name, key_hash) VALUES ($1, $2, $3, $4)', [envId, kind, name, hashKey(key)]);
+  await db.query('INSERT INTO api_keys (env_id, kind, name, key_hash) VALUES ($1, $2, $3, $4)', [
+    envId,
+    kind,
+    name,
+    hashKey(key),
+  ]);
   return key;
 }
 
@@ -61,12 +66,19 @@ export function requireKey(...kinds: KeyKind[]) {
     if (!key) throw new HttpError(401, 'unauthorized', 'missing Authorization: Bearer <key>');
     const actorHeader = req.header('x-prism-actor');
     if (key === config.PRISM_ROOT_KEY) {
-      res.locals.auth = { root: true, kind: 'root', envId: null, projectId: null, actor: actorHeader ?? 'root' } satisfies Auth;
+      res.locals.auth = {
+        root: true,
+        kind: 'root',
+        envId: null,
+        projectId: null,
+        actor: actorHeader ?? 'root',
+      } satisfies Auth;
       return next();
     }
     const found = await lookup(key);
     if (!found) throw new HttpError(401, 'unauthorized', 'unknown API key');
-    if (!kinds.includes(found.kind)) throw new HttpError(403, 'forbidden', `a ${found.kind} key cannot call this endpoint`);
+    if (!kinds.includes(found.kind))
+      throw new HttpError(403, 'forbidden', `a ${found.kind} key cannot call this endpoint`);
     res.locals.auth = { ...found, actor: actorHeader ?? found.name } satisfies Auth;
     next();
   };
@@ -82,7 +94,8 @@ export async function envForAdmin(res: Response, envIdParam: string): Promise<{ 
   const r = await pool.query('SELECT project_id FROM environments WHERE id = $1', [envId]);
   if (!r.rows[0] || !Number.isInteger(envId)) throw new HttpError(404, 'not_found', 'environment not found');
   const auth = authOf(res);
-  if (!auth.root && auth.projectId !== r.rows[0].project_id) throw new HttpError(403, 'forbidden', 'key belongs to another project');
+  if (!auth.root && auth.projectId !== r.rows[0].project_id)
+    throw new HttpError(403, 'forbidden', 'key belongs to another project');
   return { envId, projectId: r.rows[0].project_id };
 }
 

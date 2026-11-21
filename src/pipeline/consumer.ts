@@ -38,10 +38,26 @@ const str = (v: unknown) => (typeof v === 'string' && v.length > 0 ? v : null);
 
 /** Writes a set of batches to Postgres inside one transaction. Exported for tests and benchmarks. */
 export async function writeBatches(c: PoolClient, batches: Batch[]): Promise<number> {
-  const ev = { id: [] as string[], env: [] as number[], type: [] as string[], key: [] as string[], user: [] as string[],
-    org: [] as (string | null)[], device: [] as (string | null)[], value: [] as (number | null)[], ts: [] as string[] };
-  const ex = { env: [] as number[], exp: [] as string[], unit: [] as string[], variation: [] as string[], flag: [] as string[],
-    version: [] as (number | null)[], ts: [] as string[] };
+  const ev = {
+    id: [] as string[],
+    env: [] as number[],
+    type: [] as string[],
+    key: [] as string[],
+    user: [] as string[],
+    org: [] as (string | null)[],
+    device: [] as (string | null)[],
+    value: [] as (number | null)[],
+    ts: [] as string[],
+  };
+  const ex = {
+    env: [] as number[],
+    exp: [] as string[],
+    unit: [] as string[],
+    variation: [] as string[],
+    flag: [] as string[],
+    version: [] as (number | null)[],
+    ts: [] as string[],
+  };
   const contexts = new Map<string, { env: number; user: string; attrs: unknown; ts: string }>();
   const samples: Array<{ envId: number; event: Extract<IngestEvent, { type: 'eval_sample' }> }> = [];
 
@@ -52,15 +68,32 @@ export async function writeBatches(c: PoolClient, batches: Batch[]): Promise<num
       if (e.type === 'exposure' || e.type === 'eval_sample') {
         const ck = `${b.envId}\u0000${e.context.key}`;
         const prev = contexts.get(ck);
-        if (!prev || prev.ts < e.ts) contexts.set(ck, { env: b.envId, user: e.context.key, attrs: e.context.attributes ?? {}, ts: e.ts });
+        if (!prev || prev.ts < e.ts)
+          contexts.set(ck, {
+            env: b.envId,
+            user: e.context.key,
+            attrs: e.context.attributes ?? {},
+            ts: e.ts,
+          });
       }
       if (e.type === 'conversion' || e.type === 'custom') {
-        ev.id.push(e.id); ev.env.push(b.envId); ev.type.push(e.type); ev.key.push(e.key); ev.user.push(e.context.key);
-        ev.org.push(str(e.context.attributes?.org)); ev.device.push(str(e.context.attributes?.device));
-        ev.value.push(e.value ?? null); ev.ts.push(e.ts);
+        ev.id.push(e.id);
+        ev.env.push(b.envId);
+        ev.type.push(e.type);
+        ev.key.push(e.key);
+        ev.user.push(e.context.key);
+        ev.org.push(str(e.context.attributes?.org));
+        ev.device.push(str(e.context.attributes?.device));
+        ev.value.push(e.value ?? null);
+        ev.ts.push(e.ts);
       } else if (e.type === 'exposure' && e.experimentKey) {
-        ex.env.push(b.envId); ex.exp.push(e.experimentKey); ex.unit.push(e.unitKey ?? e.context.key);
-        ex.variation.push(e.variation); ex.flag.push(e.flagKey); ex.version.push(e.configVersion ?? null); ex.ts.push(e.ts);
+        ex.env.push(b.envId);
+        ex.exp.push(e.experimentKey);
+        ex.unit.push(e.unitKey ?? e.context.key);
+        ex.variation.push(e.variation);
+        ex.flag.push(e.flagKey);
+        ex.version.push(e.configVersion ?? null);
+        ex.ts.push(e.ts);
       } else if (e.type === 'eval_sample') {
         samples.push({ envId: b.envId, event: e });
       }
@@ -134,15 +167,35 @@ const lastErrors = new Map<string, string>();
 
 /** Retries long-pending entries; moves ones that keep failing to the dead-letter stream. */
 async function reclaim(consumer: string): Promise<void> {
-  const [, claimed] = (await redis.xautoclaim(keys.events, keys.consumerGroup, consumer,
-    config.CONSUMER_RECLAIM_IDLE_MS, '0-0', 'COUNT', config.CONSUMER_BATCH)) as [string, Entry[]];
+  const [, claimed] = (await redis.xautoclaim(
+    keys.events,
+    keys.consumerGroup,
+    consumer,
+    config.CONSUMER_RECLAIM_IDLE_MS,
+    '0-0',
+    'COUNT',
+    config.CONSUMER_BATCH,
+  )) as [string, Entry[]];
   const live = claimed.filter((e) => e && e[1]);
   const retry: Entry[] = [];
   for (const entry of live) {
     // XPENDING for one id returns [[id, consumer, idleMs, deliveryCount]].
-    const info = (await redis.xpending(keys.events, keys.consumerGroup, entry[0], entry[0], 1)) as [string, string, number, number][];
+    const info = (await redis.xpending(keys.events, keys.consumerGroup, entry[0], entry[0], 1)) as [
+      string,
+      string,
+      number,
+      number,
+    ][];
     if ((info[0]?.[3] ?? 0) > config.CONSUMER_MAX_DELIVERIES) {
-      await redis.xadd(keys.deadLetter, '*', ...entry[1], 'error', lastErrors.get(entry[0]) ?? 'unknown', 'originalId', entry[0]);
+      await redis.xadd(
+        keys.deadLetter,
+        '*',
+        ...entry[1],
+        'error',
+        lastErrors.get(entry[0]) ?? 'unknown',
+        'originalId',
+        entry[0],
+      );
       await ackAndDelete([entry[0]]);
       lastErrors.delete(entry[0]);
       inc('events_dead_lettered_total');
@@ -157,7 +210,8 @@ export async function replayDeadLetters(limit = 1000): Promise<number> {
   const entries = (await redis.xrange(keys.deadLetter, '-', '+', 'COUNT', limit)) as Entry[];
   for (const [id, fields] of entries) {
     const keep: string[] = [];
-    for (let i = 0; i < fields.length; i += 2) if (!['error', 'originalId'].includes(fields[i])) keep.push(fields[i], fields[i + 1]);
+    for (let i = 0; i < fields.length; i += 2)
+      if (!['error', 'originalId'].includes(fields[i])) keep.push(fields[i], fields[i + 1]);
     await redis.xadd(keys.events, '*', ...keep);
     await redis.xdel(keys.deadLetter, id);
   }
@@ -182,8 +236,18 @@ export async function startConsumer(): Promise<() => Promise<void>> {
   const loop = (async () => {
     while (running) {
       try {
-        const res = (await reader.xreadgroup('GROUP', keys.consumerGroup, name, 'COUNT', config.CONSUMER_BATCH,
-          'BLOCK', 500, 'STREAMS', keys.events, '>')) as [string, Entry[]][] | null;
+        const res = (await reader.xreadgroup(
+          'GROUP',
+          keys.consumerGroup,
+          name,
+          'COUNT',
+          config.CONSUMER_BATCH,
+          'BLOCK',
+          500,
+          'STREAMS',
+          keys.events,
+          '>',
+        )) as [string, Entry[]][] | null;
         if (res?.[0]?.[1]?.length) await processEntries(res[0][1]);
         if (Date.now() - lastReclaim > config.CONSUMER_RECLAIM_IDLE_MS / 2) {
           lastReclaim = Date.now();

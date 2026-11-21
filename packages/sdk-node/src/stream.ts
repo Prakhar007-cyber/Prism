@@ -32,7 +32,11 @@ export async function fetchSnapshot(baseUrl: string, sdkKey: string, etag?: stri
   });
   if (res.status === 304) return { notModified: true as const, etag };
   if (!res.ok) throw new Error(`config fetch failed: HTTP ${res.status}`);
-  return { notModified: false as const, snapshot: (await res.json()) as Snapshot, etag: res.headers.get('etag') ?? undefined };
+  return {
+    notModified: false as const,
+    snapshot: (await res.json()) as Snapshot,
+    etag: res.headers.get('etag') ?? undefined,
+  };
 }
 
 export class ConfigUpdater {

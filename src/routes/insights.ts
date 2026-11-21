@@ -14,9 +14,11 @@ import { pool } from '../db';
 import { envForAdmin, requireKey } from '../auth';
 import { HttpError, notFound, param, parse } from '../http';
 import { changeSetSchema } from '../core/types';
-import { getDraft } from '../store/versions';
+import { getDraft } from '../store/drafts';
 import { timeline, why } from '../features/timetravel';
-import { impact, simulate } from '../features/simulate';
+import { simulate } from '../features/simulate';
+import { impactOf } from '../core/graph';
+import { getCurrent } from '../store/versions';
 import { driftReport } from '../features/drift';
 import { detectInteractions } from '../features/interactions';
 
@@ -40,7 +42,15 @@ const attrsParam = z
 
 insightsRouter.get('/envs/:envId/why', admin, async (req, res) => {
   const { envId } = await envForAdmin(res, param(req, 'envId'));
-  const q = parse(z.object({ flag: z.string().min(1), user: z.string().min(1), at: z.coerce.date().optional(), attrs: attrsParam }), req.query);
+  const q = parse(
+    z.object({
+      flag: z.string().min(1),
+      user: z.string().min(1),
+      at: z.coerce.date().optional(),
+      attrs: attrsParam,
+    }),
+    req.query,
+  );
   res.json(await why(envId, q.flag, q.user, q.at ?? new Date(), q.attrs));
 });
 
@@ -74,9 +84,10 @@ insightsRouter.post('/envs/:envId/simulate', admin, async (req, res) => {
 insightsRouter.get('/envs/:envId/impact', admin, async (req, res) => {
   const { envId } = await envForAdmin(res, param(req, 'envId'));
   const q = parse(z.object({ flag: z.string().min(1) }), req.query);
-  const r = await impact(envId, q.flag);
+  const { doc, version } = await getCurrent(pool, envId);
+  const r = impactOf(doc, q.flag);
   if (!r) throw notFound(`flag "${q.flag}"`);
-  res.json(r);
+  res.json({ version, ...r });
 });
 
 insightsRouter.get('/envs/:envId/drift', admin, async (req, res) => {
@@ -86,6 +97,12 @@ insightsRouter.get('/envs/:envId/drift', admin, async (req, res) => {
 
 insightsRouter.get('/envs/:envId/interactions', admin, async (req, res) => {
   const { envId } = await envForAdmin(res, param(req, 'envId'));
-  const q = parse(z.object({ alpha: z.coerce.number().gt(0).lt(0.5).optional(), minCell: z.coerce.number().int().positive().optional() }), req.query);
+  const q = parse(
+    z.object({
+      alpha: z.coerce.number().gt(0).lt(0.5).optional(),
+      minCell: z.coerce.number().int().positive().optional(),
+    }),
+    req.query,
+  );
   res.json(await detectInteractions(envId, q));
 });

@@ -9,7 +9,8 @@
 import { pool } from '../db';
 import { config, log, repeatWithoutOverlap } from '../config';
 import { HttpError, notFound } from '../http';
-import { createDraft, getCurrent, publishDraft, submitDraft } from '../store/versions';
+import { getCurrent } from '../store/versions';
+import { createDraft, publishDraft, submitDraft } from '../store/drafts';
 
 /**
  * Scheduled ramp: one scheduled draft per step, each setting the fallthrough to
@@ -26,12 +27,16 @@ export async function scheduleRamp(
 ): Promise<Array<{ draftId: number; percent: number; at: Date; status: string }>> {
   const flag = (await getCurrent(pool, envId)).doc.flags[flagKey];
   if (!flag) throw notFound(`flag "${flagKey}"`);
-  if (!flag.variations.some((v) => v.key === target)) throw new HttpError(422, 'invalid_ramp', `no variation "${target}"`);
+  if (!flag.variations.some((v) => v.key === target))
+    throw new HttpError(422, 'invalid_ramp', `no variation "${target}"`);
   if (target === flag.offVariation) throw new HttpError(422, 'invalid_ramp', 'target must differ from offVariation');
   const out = [];
   for (const step of [...steps].sort((a, b) => a.at.getTime() - b.at.getTime())) {
     const w = Math.round(step.percent * 100);
-    const rollout = [{ variation: target, weight: w }, { variation: flag.offVariation, weight: 10000 - w }];
+    const rollout = [
+      { variation: target, weight: w },
+      { variation: flag.offVariation, weight: 10000 - w },
+    ];
     const draft = await createDraft(
       envId,
       { flags: { [flagKey]: { ...flag, fallthrough: { rollout } } } },

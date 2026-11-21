@@ -78,7 +78,8 @@ adminRouter.post('/projects/:projectKey/environments', admin, async (req, res) =
   const body = parse(z.object({ key: slug, requiresApproval: z.boolean().default(false) }), req.body);
   const p = await pool.query('SELECT id FROM projects WHERE key = $1', [param(req, 'projectKey')]);
   if (!p.rows[0]) throw notFound('project');
-  if (!auth.root && auth.projectId !== p.rows[0].id) throw new HttpError(403, 'forbidden', 'key belongs to another project');
+  if (!auth.root && auth.projectId !== p.rows[0].id)
+    throw new HttpError(403, 'forbidden', 'key belongs to another project');
   const env = await tx((c) => createEnv(c, p.rows[0].id, body.key, body.requiresApproval, auth.actor));
   res.status(201).json(env);
 });
@@ -87,15 +88,31 @@ adminRouter.patch('/envs/:envId', admin, async (req, res) => {
   const { envId, projectId } = await envForAdmin(res, param(req, 'envId'));
   const body = parse(z.object({ requiresApproval: z.boolean() }), req.body);
   await pool.query('UPDATE environments SET requires_approval = $2 WHERE id = $1', [envId, body.requiresApproval]);
-  await audit(pool, { projectId, envId, actor: authOf(res).actor, action: 'update_environment', details: body });
+  await audit(pool, {
+    projectId,
+    envId,
+    actor: authOf(res).actor,
+    action: 'update_environment',
+    details: body,
+  });
   res.json({ id: envId, ...body });
 });
 
 adminRouter.post('/envs/:envId/keys', admin, async (req, res) => {
   const { envId, projectId } = await envForAdmin(res, param(req, 'envId'));
-  const body = parse(z.object({ kind: z.enum(['server', 'client', 'admin']), name: z.string().min(1).max(100) }), req.body);
+  const body = parse(
+    z.object({ kind: z.enum(['server', 'client', 'admin']), name: z.string().min(1).max(100) }),
+    req.body,
+  );
   const key = await createApiKey(pool, envId, body.kind, body.name);
-  await audit(pool, { projectId, envId, actor: authOf(res).actor, action: 'create_key', target: body.name, details: { kind: body.kind } });
+  await audit(pool, {
+    projectId,
+    envId,
+    actor: authOf(res).actor,
+    action: 'create_key',
+    target: body.name,
+    details: { kind: body.kind },
+  });
   res.status(201).json({ kind: body.kind, name: body.name, key });
 });
 

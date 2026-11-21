@@ -136,10 +136,11 @@ export function validateDoc(doc: ConfigDoc): string[] {
   for (const e of exps) {
     const flag = doc.flags[e.flagKey];
     if (!flag) errors.push(`experiment "${e.key}": flag "${e.flagKey}" does not exist`);
-    else e.variants.forEach((w) => {
-      if (!flag.variations.some((v) => v.key === w.variation))
-        errors.push(`experiment "${e.key}": unknown variation "${w.variation}"`);
-    });
+    else
+      e.variants.forEach((w) => {
+        if (!flag.variations.some((v) => v.key === w.variation))
+          errors.push(`experiment "${e.key}": unknown variation "${w.variation}"`);
+      });
     if (flagsWithExp.has(e.flagKey)) errors.push(`flag "${e.flagKey}" already has a running experiment`);
     flagsWithExp.add(e.flagKey);
     if (e.layer.start >= e.layer.end) errors.push(`experiment "${e.key}": empty layer range`);
@@ -150,4 +151,42 @@ export function validateDoc(doc: ConfigDoc): string[] {
     }
   }
   return errors;
+}
+
+export interface PrerequisiteNode {
+  flagKey: string;
+  requires: string;
+  upstream: PrerequisiteNode[];
+}
+
+/**
+ * The dependency neighbourhood of one flag (feature B, `prism impact`): its prerequisite tree
+ * (upstream), every flag that depends on it (downstream), the segments it uses, and attached
+ * experiments. Returns null if the flag does not exist.
+ */
+export function impactOf(doc: ConfigDoc, flagKey: string) {
+  const flag = doc.flags[flagKey];
+  if (!flag) return null;
+  const upstream = (key: string, seen: Set<string>): PrerequisiteNode[] =>
+    (doc.flags[key]?.prerequisites ?? [])
+      .filter((p) => !seen.has(p.flagKey))
+      .map((p) => ({
+        flagKey: p.flagKey,
+        requires: p.variation,
+        upstream: upstream(p.flagKey, new Set([...seen, key])),
+      }));
+  return {
+    flagKey,
+    enabled: flag.enabled,
+    killSwitch: flag.killSwitch,
+    prerequisites: upstream(flagKey, new Set()),
+    dependents: dependentsOf(doc.flags, flagKey).map((k) => ({
+      flagKey: k,
+      direct: doc.flags[k].prerequisites.some((p) => p.flagKey === flagKey),
+    })),
+    segments: segmentsOfFlag(flag),
+    experiments: Object.values(doc.experiments)
+      .filter((e) => e.flagKey === flagKey)
+      .map((e) => ({ key: e.key, layer: e.layer.key, range: [e.layer.start, e.layer.end] })),
+  };
 }

@@ -28,7 +28,12 @@ export async function rollupExperiment(envId: number, experimentKey: string): Pr
   ).rows[0];
   if (!exp) return;
   const metricKeys: string[] = [exp.primary_metric, ...exp.secondary_metrics];
-  const metrics = (await pool.query('SELECT key, type, event_key FROM metrics WHERE env_id = $1 AND key = ANY($2)', [envId, metricKeys])).rows;
+  const metrics = (
+    await pool.query('SELECT key, type, event_key FROM metrics WHERE env_id = $1 AND key = ANY($2)', [
+      envId,
+      metricKeys,
+    ])
+  ).rows;
   const unitCol = UNIT_COLUMN[exp.unit as keyof typeof UNIT_COLUMN]; // whitelisted, safe to interpolate
 
   await tx(async (c) => {
@@ -54,7 +59,11 @@ export async function rollupExperiment(envId: number, experimentKey: string): Pr
          FROM valued GROUP BY variation`,
         [envId, experimentKey, m.event_key, m.type, exp.stopped_at],
       );
-      await c.query('DELETE FROM experiment_rollups WHERE env_id = $1 AND experiment_key = $2 AND metric_key = $3', [envId, experimentKey, m.key]);
+      await c.query('DELETE FROM experiment_rollups WHERE env_id = $1 AND experiment_key = $2 AND metric_key = $3', [
+        envId,
+        experimentKey,
+        m.key,
+      ]);
       for (const r of rows.rows) {
         await c.query(
           `INSERT INTO experiment_rollups (env_id, experiment_key, metric_key, variation, units, total, total_sq, converters)

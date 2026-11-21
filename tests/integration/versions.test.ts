@@ -2,9 +2,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { pool } from '../../src/db';
 import { redis } from '../../src/redis';
-import {
-  approveDraft, createDraft, getAtTime, getCurrent, listVersions, publishChanges, rollback, submitDraft,
-} from '../../src/store/versions';
+import { getAtTime, getCurrent, listVersions, publishChanges, rollback } from '../../src/store/versions';
+import { approveDraft, createDraft, submitDraft } from '../../src/store/drafts';
 import { boolFlag, makeEnv } from '../helpers';
 
 afterAll(async () => {
@@ -25,7 +24,9 @@ describe('config version store', () => {
 
   it('database trigger rejects UPDATE and DELETE of published versions', async () => {
     const { envId } = await makeEnv();
-    await expect(pool.query(`UPDATE config_versions SET message = 'x' WHERE env_id = $1`, [envId])).rejects.toThrow(/immutable/);
+    await expect(pool.query(`UPDATE config_versions SET message = 'x' WHERE env_id = $1`, [envId])).rejects.toThrow(
+      /immutable/,
+    );
     await expect(pool.query(`DELETE FROM config_versions WHERE env_id = $1`, [envId])).rejects.toThrow(/immutable/);
   });
 
@@ -53,9 +54,13 @@ describe('config version store', () => {
     const { envId } = await makeEnv();
     const a = boolFlag('a', 50, { prerequisites: [{ flagKey: 'b', variation: 'on' }] });
     const b = boolFlag('b', 50, { prerequisites: [{ flagKey: 'a', variation: 'on' }] });
-    await expect(publishChanges(envId, { flags: { a, b } }, { actor: 't', action: 'publish' })).rejects.toThrow(/cycle/);
+    await expect(publishChanges(envId, { flags: { a, b } }, { actor: 't', action: 'publish' })).rejects.toThrow(
+      /cycle/,
+    );
     const bad = boolFlag('c', 50, { offVariation: 'nope' });
-    await expect(publishChanges(envId, { flags: { c: bad } }, { actor: 't', action: 'publish' })).rejects.toThrow(/unknown variation/);
+    await expect(publishChanges(envId, { flags: { c: bad } }, { actor: 't', action: 'publish' })).rejects.toThrow(
+      /unknown variation/,
+    );
   });
 
   it('approval flow: requester cannot self-approve; a second person publishes', async () => {

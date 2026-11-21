@@ -10,7 +10,12 @@ import { mulberry32 } from '../../src/stats/math';
  */
 function simulateCells(n: number, effectA: number, interaction: number, seed: number) {
   const rand = mulberry32(seed);
-  const cells: Record<string, Cell> = { aC_bC: { n: 0, sum: 0, sumSq: 0 }, aT_bC: { n: 0, sum: 0, sumSq: 0 }, aC_bT: { n: 0, sum: 0, sumSq: 0 }, aT_bT: { n: 0, sum: 0, sumSq: 0 } };
+  const cells: Record<string, Cell> = {
+    aC_bC: { n: 0, sum: 0, sumSq: 0 },
+    aT_bC: { n: 0, sum: 0, sumSq: 0 },
+    aC_bT: { n: 0, sum: 0, sumSq: 0 },
+    aT_bT: { n: 0, sum: 0, sumSq: 0 },
+  };
   for (let i = 0; i < n; i++) {
     const aT = rand() < 0.5;
     const bT = rand() < 0.5;

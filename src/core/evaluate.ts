@@ -47,12 +47,7 @@ export function unitKeyFor(unit: ExperimentConfig['unit'], ctx: EvalContext): st
 
 const MAX_PREREQ_DEPTH = 10;
 
-export function evaluate(
-  c: Compiled,
-  flagKey: string,
-  ctx: EvalContext,
-  opts: { explain?: boolean } = {},
-): EvalResult {
+export function evaluate(c: Compiled, flagKey: string, ctx: EvalContext, opts: { explain?: boolean } = {}): EvalResult {
   const trail = opts.explain ? [`config version ${c.version}, flag "${flagKey}", context key "${ctx.key}"`] : undefined;
   return evalFlag(c, flagKey, ctx, trail, 0);
 }
@@ -75,7 +70,13 @@ function result(
   return { flagKey: flag.key, variation, value, reason: { kind, ...extra.reason }, ...extra, trail };
 }
 
-function evalFlag(c: Compiled, flagKey: string, ctx: EvalContext, trail: string[] | undefined, depth: number): EvalResult {
+function evalFlag(
+  c: Compiled,
+  flagKey: string,
+  ctx: EvalContext,
+  trail: string[] | undefined,
+  depth: number,
+): EvalResult {
   const flag = c.doc.flags[flagKey];
   if (!flag) {
     trail?.push(`=> flag "${flagKey}" does not exist in version ${c.version}`);
@@ -90,13 +91,15 @@ function evalFlag(c: Compiled, flagKey: string, ctx: EvalContext, trail: string[
   // Prerequisites. Cycles are rejected when a config is published (core/graph.ts); the depth
   // limit here is only a second line of defence.
   for (const p of flag.prerequisites) {
-    const sub =
-      depth >= MAX_PREREQ_DEPTH
-        ? null
-        : evalFlag(c, p.flagKey, ctx, undefined, depth + 1);
+    const sub = depth >= MAX_PREREQ_DEPTH ? null : evalFlag(c, p.flagKey, ctx, undefined, depth + 1);
     const ok = sub !== null && sub.variation === p.variation;
-    trail?.push(`prerequisite "${p.flagKey}" must be "${p.variation}", got "${sub?.variation ?? 'n/a'}" -> ${ok ? 'pass' : 'FAIL'}`);
-    if (!ok) return result(flag, flag.offVariation, 'PREREQUISITE_FAILED', trail, { reason: { kind: 'PREREQUISITE_FAILED', prerequisite: p.flagKey } });
+    trail?.push(
+      `prerequisite "${p.flagKey}" must be "${p.variation}", got "${sub?.variation ?? 'n/a'}" -> ${ok ? 'pass' : 'FAIL'}`,
+    );
+    if (!ok)
+      return result(flag, flag.offVariation, 'PREREQUISITE_FAILED', trail, {
+        reason: { kind: 'PREREQUISITE_FAILED', prerequisite: p.flagKey },
+      });
   }
   if (flag.prerequisites.length === 0) trail?.push('no prerequisites');
 
@@ -124,7 +127,9 @@ function evalFlag(c: Compiled, flagKey: string, ctx: EvalContext, trail: string[
       // per layer); a second, independent bucket decides WHICH variant.
       const lb = bucket(exp.layer.key, exp.layer.salt, unitKey);
       const inRange = lb >= exp.layer.start && lb < exp.layer.end;
-      trail?.push(`experiment "${exp.key}": layer "${exp.layer.key}" bucket ${lb}, range [${exp.layer.start}, ${exp.layer.end}) -> ${inRange ? 'enrolled' : 'not enrolled'}`);
+      trail?.push(
+        `experiment "${exp.key}": layer "${exp.layer.key}" bucket ${lb}, range [${exp.layer.start}, ${exp.layer.end}) -> ${inRange ? 'enrolled' : 'not enrolled'}`,
+      );
       if (inRange) {
         const vb = bucket(exp.key, exp.salt, unitKey);
         trail?.push(`experiment variant bucket ${vb} of 10000`);

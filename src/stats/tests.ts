@@ -57,8 +57,15 @@ export function twoProportionZTest(
   const lo = diff - zCrit * seUnpooled;
   const hi = diff + zCrit * seUnpooled;
   return {
-    diff, ciLow: lo, ciHigh: hi, ...liftBounds(diff, lo, hi, p1), statistic: z, pValue, alpha,
-    significant: pValue < alpha, test: 'two-proportion z-test',
+    diff,
+    ciLow: lo,
+    ciHigh: hi,
+    ...liftBounds(diff, lo, hi, p1),
+    statistic: z,
+    pValue,
+    alpha,
+    significant: pValue < alpha,
+    test: 'two-proportion z-test',
   };
 }
 
@@ -89,8 +96,16 @@ export function welchTTest(control: MeanSummary, treatment: MeanSummary, alpha =
   const lo = diff - tCrit * se;
   const hi = diff + tCrit * se;
   return {
-    diff, ciLow: lo, ciHigh: hi, ...liftBounds(diff, lo, hi, control.mean), statistic: t, pValue, alpha,
-    significant: pValue < alpha, test: "Welch's t-test", df: safeDf,
+    diff,
+    ciLow: lo,
+    ciHigh: hi,
+    ...liftBounds(diff, lo, hi, control.mean),
+    statistic: t,
+    pValue,
+    alpha,
+    significant: pValue < alpha,
+    test: "Welch's t-test",
+    df: safeDf,
   };
 }
 

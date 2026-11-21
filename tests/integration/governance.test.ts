@@ -25,8 +25,14 @@ beforeAll(async () => {
   srv = await startServer({ port: 0, workers: false });
   base = `http://127.0.0.1:${srv.port}`;
   const r = await fetch(`${base}/api/projects`, {
-    method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer prism-root-dev-key' },
-    body: JSON.stringify({ key: `gov-${Date.now()}`, name: 'Gov', environments: ['prod'], approvalIn: ['prod'] }),
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer prism-root-dev-key' },
+    body: JSON.stringify({
+      key: `gov-${Date.now()}`,
+      name: 'Gov',
+      environments: ['prod'],
+      approvalIn: ['prod'],
+    }),
   });
   const p = await r.json();
   prodId = p.environments[0].id;
@@ -53,9 +59,16 @@ describe('governance', () => {
 
   it('a scheduled ramp is approved once per step and published in order by the scheduler', async () => {
     const now = Date.now();
-    const steps = [10, 25, 50].map((percent, i) => ({ percent, at: new Date(now + (i + 1) * 60_000).toISOString() }));
+    const steps = [10, 25, 50].map((percent, i) => ({
+      percent,
+      at: new Date(now + (i + 1) * 60_000).toISOString(),
+    }));
     const ramp = await call('POST', `/api/envs/${prodId}/flags/pay/ramp`, { target: 'on', steps });
-    expect(ramp.body.map((d: { status: string }) => d.status)).toEqual(['pending_approval', 'pending_approval', 'pending_approval']);
+    expect(ramp.body.map((d: { status: string }) => d.status)).toEqual([
+      'pending_approval',
+      'pending_approval',
+      'pending_approval',
+    ]);
     for (const d of ramp.body) {
       const a = await call('POST', `/api/envs/${prodId}/drafts/${d.draftId}/approve`, undefined, 'bob');
       expect(a.body.status).toBe('scheduled');
@@ -64,16 +77,29 @@ describe('governance', () => {
     expect(await publishDueDrafts(new Date(now + 90_000))).toEqual([3]); // step 1
     expect(await publishDueDrafts(new Date(now + 10 * 60_000))).toEqual([4, 5]); // steps 2 and 3
     const flag = (await call('GET', `/api/envs/${prodId}/flags/pay`)).body;
-    expect(flag.fallthrough.rollout).toEqual([{ variation: 'on', weight: 5000 }, { variation: 'off', weight: 5000 }]);
+    expect(flag.fallthrough.rollout).toEqual([
+      { variation: 'on', weight: 5000 },
+      { variation: 'off', weight: 5000 },
+    ]);
   });
 
   it('kill switch bypasses approval, and everything is in the audit log', async () => {
     const k = await call('POST', `/api/envs/${prodId}/flags/pay/kill`, { on: true }, 'oncall');
     expect(k.status).toBe(200);
-    const audit = (await call('GET', `/api/envs/${prodId}/audit`)).body as Array<{ actor: string; action: string }>;
+    const audit = (await call('GET', `/api/envs/${prodId}/audit`)).body as Array<{
+      actor: string;
+      action: string;
+    }>;
     const seen = audit.map((a) => `${a.actor}:${a.action}`);
-    expect(seen).toEqual(expect.arrayContaining([
-      'oncall:kill_switch_on', 'scheduler:publish', 'bob:approve', 'alice:request_approval', 'bob:schedule', 'bob:publish',
-    ]));
+    expect(seen).toEqual(
+      expect.arrayContaining([
+        'oncall:kill_switch_on',
+        'scheduler:publish',
+        'bob:approve',
+        'alice:request_approval',
+        'bob:schedule',
+        'bob:publish',
+      ]),
+    );
   });
 });

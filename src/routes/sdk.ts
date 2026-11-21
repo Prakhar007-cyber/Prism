@@ -73,7 +73,9 @@ sdkRouter.post('/v1/evaluate', requireKey('server', 'client'), async (req, res) 
   const envId = envForSdk(req, res);
   const body = parse(evaluateBody, req.body);
   // Benchmarks may force a cache tier per request with ?cache=memory|redis|none.
-  const mode = ['memory', 'redis', 'none'].includes(String(req.query.cache)) ? (req.query.cache as CacheMode) : undefined;
+  const mode = ['memory', 'redis', 'none'].includes(String(req.query.cache))
+    ? (req.query.cache as CacheMode)
+    : undefined;
   const c = await getServing(envId, mode);
   const keys = body.flags ?? Object.keys(c.doc.flags);
   const results: Record<string, EvalResult> = {};

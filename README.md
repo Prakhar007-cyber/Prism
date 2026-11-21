@@ -130,7 +130,27 @@ All errors share one shape: `{"error": {"code", "message", "details"?}}`.
 
 ## Measured numbers
 
-MEASURED_NUMBERS_PLACEHOLDER
+Measured on one laptop (i3-1215U, 16 GB, Windows, Docker Desktop); full output in
+[`docs/benchmarks.md`](docs/benchmarks.md).
+
+| what | result |
+|---|---|
+| local SDK evaluation | p50 1.6 µs, p99 5.8 µs; ~626,000 evaluations/s on one thread |
+| `POST /v1/evaluate` | p50 0.42 ms with the in-process cache, 1.68 ms Redis-only, 2.12 ms Postgres-only |
+| publish → SDK has new config (SSE) | p50 21 ms, p99 72 ms |
+| ingestion | ~111,000 events/s accepted at the API; ~19,000 events/s end to end into Postgres |
+| results with 1M events; simulation of 50k users | not yet measured cleanly (the run was stopped for low memory; see benchmarks.md) |
+
+Correctness numbers:
+
+| what | result |
+|---|---|
+| tests | 71 vitest tests (unit + integration on real Postgres/Redis) |
+| conformance | Node SDK and an independent Python evaluator each pass 10,000/10,000 vectors |
+| A/A false positive rate | 4.58% (z-test) and 4.72% (Welch, skewed revenue) at α = 5% |
+| power at planned sample size | 78.5% (target 80%) |
+| peeking (10 looks) | 19.6% false positives, the reason the peeking guard exists |
+| ramp monotonicity | 0 users lost across 10→20→35→50→100% on 100,000 users |
 
 ## Design decisions and trade-offs
 

@@ -27,25 +27,53 @@ const keySchema = z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/);
 experimentsRouter.post('/envs/:envId/layers', admin, async (req, res) => {
   const { envId } = await envForAdmin(res, param(req, 'envId'));
   const body = parse(z.object({ key: keySchema, description: z.string().optional() }), req.body);
-  await pool.query('INSERT INTO layers (env_id, key, salt, description) VALUES ($1, $2, $3, $4)', [envId, body.key, randomBytes(6).toString('hex'), body.description ?? null]);
+  await pool.query('INSERT INTO layers (env_id, key, salt, description) VALUES ($1, $2, $3, $4)', [
+    envId,
+    body.key,
+    randomBytes(6).toString('hex'),
+    body.description ?? null,
+  ]);
   res.status(201).json(body);
 });
 
 experimentsRouter.get('/envs/:envId/layers', admin, async (req, res) => {
   const { envId } = await envForAdmin(res, param(req, 'envId'));
-  res.json((await pool.query('SELECT key, salt, description FROM layers WHERE env_id = $1 ORDER BY key', [envId])).rows);
+  res.json(
+    (await pool.query('SELECT key, salt, description FROM layers WHERE env_id = $1 ORDER BY key', [envId])).rows,
+  );
 });
 
 experimentsRouter.post('/envs/:envId/metrics', admin, async (req, res) => {
   const { envId } = await envForAdmin(res, param(req, 'envId'));
-  const body = parse(z.object({ key: keySchema, type: z.enum(['conversion', 'count', 'mean']), eventKey: z.string().min(1), description: z.string().optional() }), req.body);
-  await pool.query('INSERT INTO metrics (env_id, key, type, event_key, description) VALUES ($1, $2, $3, $4, $5)', [envId, body.key, body.type, body.eventKey, body.description ?? null]);
+  const body = parse(
+    z.object({
+      key: keySchema,
+      type: z.enum(['conversion', 'count', 'mean']),
+      eventKey: z.string().min(1),
+      description: z.string().optional(),
+    }),
+    req.body,
+  );
+  await pool.query('INSERT INTO metrics (env_id, key, type, event_key, description) VALUES ($1, $2, $3, $4, $5)', [
+    envId,
+    body.key,
+    body.type,
+    body.eventKey,
+    body.description ?? null,
+  ]);
   res.status(201).json(body);
 });
 
 experimentsRouter.get('/envs/:envId/metrics', admin, async (req, res) => {
   const { envId } = await envForAdmin(res, param(req, 'envId'));
-  res.json((await pool.query('SELECT key, type, event_key AS "eventKey", description FROM metrics WHERE env_id = $1 ORDER BY key', [envId])).rows);
+  res.json(
+    (
+      await pool.query(
+        'SELECT key, type, event_key AS "eventKey", description FROM metrics WHERE env_id = $1 ORDER BY key',
+        [envId],
+      )
+    ).rows,
+  );
 });
 
 const createBody = z.object({
@@ -73,16 +101,39 @@ experimentsRouter.post('/envs/:envId/experiments', admin, async (req, res) => {
   const metricKeys = [b.primaryMetric, ...b.secondaryMetrics];
   const found = await pool.query('SELECT key FROM metrics WHERE env_id = $1 AND key = ANY($2)', [envId, metricKeys]);
   if (found.rowCount !== new Set(metricKeys).size) throw new HttpError(422, 'invalid_experiment', 'unknown metric');
-  if (b.layer && !(await pool.query('SELECT 1 FROM layers WHERE env_id = $1 AND key = $2', [envId, b.layer])).rowCount) {
+  if (
+    b.layer &&
+    !(await pool.query('SELECT 1 FROM layers WHERE env_id = $1 AND key = $2', [envId, b.layer])).rowCount
+  ) {
     throw new HttpError(422, 'invalid_experiment', `layer "${b.layer}" does not exist`);
   }
   await pool.query(
     `INSERT INTO experiments (env_id, key, flag_key, layer_key, unit, variants, allocation, primary_metric, secondary_metrics,
        mde, alpha, power, daily_traffic) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-    [envId, b.key, b.flagKey, b.layer ?? null, b.unit, JSON.stringify(b.variants), Math.round(b.allocationPercent * 100),
-      b.primaryMetric, b.secondaryMetrics, b.mde, b.alpha, b.power, b.dailyTraffic ?? null],
+    [
+      envId,
+      b.key,
+      b.flagKey,
+      b.layer ?? null,
+      b.unit,
+      JSON.stringify(b.variants),
+      Math.round(b.allocationPercent * 100),
+      b.primaryMetric,
+      b.secondaryMetrics,
+      b.mde,
+      b.alpha,
+      b.power,
+      b.dailyTraffic ?? null,
+    ],
   );
-  await audit(pool, { projectId, envId, actor: authOf(res).actor, action: 'create_experiment', target: b.key, details: b });
+  await audit(pool, {
+    projectId,
+    envId,
+    actor: authOf(res).actor,
+    action: 'create_experiment',
+    target: b.key,
+    details: b,
+  });
   res.status(201).json({ ...b, status: 'draft' });
 });
 
@@ -119,18 +170,33 @@ experimentsRouter.post('/envs/:envId/experiments/:key/start', admin, async (req,
   const doc = (await getCurrent(pool, envId)).doc;
   let layer = { key: `exp:${e.key}`, salt: e.salt as string };
   if (e.layer_key) {
-    const l = (await pool.query('SELECT key, salt FROM layers WHERE env_id = $1 AND key = $2', [envId, e.layer_key])).rows[0];
+    const l = (await pool.query('SELECT key, salt FROM layers WHERE env_id = $1 AND key = $2', [envId, e.layer_key]))
+      .rows[0];
     layer = { key: l.key, salt: l.salt };
   }
-  const occupied = Object.values(doc.experiments).filter((x) => x.layer.key === layer.key).map((x) => x.layer);
+  const occupied = Object.values(doc.experiments)
+    .filter((x) => x.layer.key === layer.key)
+    .map((x) => x.layer);
   const start = findFreeRange(occupied, e.allocation);
-  if (start === null) throw new HttpError(409, 'layer_full', `layer "${layer.key}" has no free range of ${e.allocation / 100}%`);
+  if (start === null)
+    throw new HttpError(409, 'layer_full', `layer "${layer.key}" has no free range of ${e.allocation / 100}%`);
   const cfg: ExperimentConfig = {
-    key: e.key, flagKey: e.flag_key, salt: e.salt, unit: e.unit, variants: e.variants,
+    key: e.key,
+    flagKey: e.flag_key,
+    salt: e.salt,
+    unit: e.unit,
+    variants: e.variants,
     layer: { ...layer, start, end: start + e.allocation },
   };
-  const version = await publishChanges(envId, { experiments: { [e.key]: cfg } }, { actor: authOf(res).actor, action: 'start_experiment', message: `start experiment ${e.key}` });
-  await pool.query(`UPDATE experiments SET status = 'running', started_at = COALESCE(started_at, now()), stopped_at = NULL WHERE env_id = $1 AND key = $2`, [envId, e.key]);
+  const version = await publishChanges(
+    envId,
+    { experiments: { [e.key]: cfg } },
+    { actor: authOf(res).actor, action: 'start_experiment', message: `start experiment ${e.key}` },
+  );
+  await pool.query(
+    `UPDATE experiments SET status = 'running', started_at = COALESCE(started_at, now()), stopped_at = NULL WHERE env_id = $1 AND key = $2`,
+    [envId, e.key],
+  );
   res.json({ key: e.key, status: 'running', version, layer: cfg.layer });
 });
 
@@ -138,8 +204,15 @@ experimentsRouter.post('/envs/:envId/experiments/:key/stop', admin, async (req, 
   const { envId } = await envForAdmin(res, param(req, 'envId'));
   const e = await loadExperiment(envId, param(req, 'key'));
   if (e.status !== 'running') throw new HttpError(409, 'invalid_state', 'experiment is not running');
-  const version = await publishChanges(envId, { experiments: { [e.key]: null } }, { actor: authOf(res).actor, action: 'stop_experiment', message: `stop experiment ${e.key}` });
-  await pool.query(`UPDATE experiments SET status = 'stopped', stopped_at = now() WHERE env_id = $1 AND key = $2`, [envId, e.key]);
+  const version = await publishChanges(
+    envId,
+    { experiments: { [e.key]: null } },
+    { actor: authOf(res).actor, action: 'stop_experiment', message: `stop experiment ${e.key}` },
+  );
+  await pool.query(`UPDATE experiments SET status = 'stopped', stopped_at = now() WHERE env_id = $1 AND key = $2`, [
+    envId,
+    e.key,
+  ]);
   await rollupExperiment(envId, e.key);
   res.json({ key: e.key, status: 'stopped', version });
 });

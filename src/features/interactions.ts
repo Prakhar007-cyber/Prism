@@ -38,11 +38,22 @@ export interface InteractionStat {
 }
 
 /** Pure diff-in-diff z-test over the four cells; exported for unit tests with planted data. */
-export function interactionTest(cells: { aC_bC?: Cell; aT_bC?: Cell; aC_bT?: Cell; aT_bT?: Cell }, minCell = 200): InteractionStat {
+export function interactionTest(
+  cells: { aC_bC?: Cell; aT_bC?: Cell; aC_bT?: Cell; aT_bT?: Cell },
+  minCell = 200,
+): InteractionStat {
   const list = [cells.aC_bC, cells.aT_bC, cells.aC_bT, cells.aT_bT];
   const minCellSize = Math.min(...list.map((c) => c?.n ?? 0));
   if (minCellSize < minCell) {
-    return { status: 'not_enough_data', effectWhenBControl: null, effectWhenBTreatment: null, difference: null, z: null, pValue: null, minCellSize };
+    return {
+      status: 'not_enough_data',
+      effectWhenBControl: null,
+      effectWhenBTreatment: null,
+      difference: null,
+      z: null,
+      pValue: null,
+      minCellSize,
+    };
   }
   const [cc, tc, ct, tt] = list.map((c) => summarize(c!.n, c!.sum, c!.sumSq));
   const e0 = tc.mean - cc.mean;
@@ -50,7 +61,15 @@ export function interactionTest(cells: { aC_bC?: Cell; aT_bC?: Cell; aC_bT?: Cel
   const diff = e1 - e0;
   const se = Math.sqrt([cc, tc, ct, tt].reduce((s, c) => s + c.variance / c.n, 0));
   const z = se === 0 ? 0 : diff / se;
-  return { status: 'ready', effectWhenBControl: e0, effectWhenBTreatment: e1, difference: diff, z, pValue: 2 * (1 - normalCdf(Math.abs(z))), minCellSize };
+  return {
+    status: 'ready',
+    effectWhenBControl: e0,
+    effectWhenBTreatment: e1,
+    difference: diff,
+    z,
+    pValue: 2 * (1 - normalCdf(Math.abs(z))),
+    minCellSize,
+  };
 }
 
 const UNIT_COLUMN = { user: 'user_key', org: 'org_key', device: 'device_key' } as const;
@@ -65,7 +84,9 @@ interface Exp {
 
 /** Per (A variant, B variant) cell sufficient statistics of A's primary metric. */
 async function cellsFor(envId: number, a: Exp, b: Exp): Promise<Map<string, Cell>> {
-  const metric = (await pool.query('SELECT type, event_key FROM metrics WHERE env_id = $1 AND key = $2', [envId, a.primary_metric])).rows[0];
+  const metric = (
+    await pool.query('SELECT type, event_key FROM metrics WHERE env_id = $1 AND key = $2', [envId, a.primary_metric])
+  ).rows[0];
   const col = UNIT_COLUMN[a.unit];
   const r = await pool.query(
     `WITH pairs AS (
@@ -89,7 +110,10 @@ export async function detectInteractions(envId: number, opts: { alpha?: number; 
   const alpha = opts.alpha ?? 0.05;
   const minCell = opts.minCell ?? 200;
   const exps: Exp[] = (
-    await pool.query(`SELECT key, unit, layer_key, variants, primary_metric FROM experiments WHERE env_id = $1 AND status = 'running' ORDER BY key`, [envId])
+    await pool.query(
+      `SELECT key, unit, layer_key, variants, primary_metric FROM experiments WHERE env_id = $1 AND status = 'running' ORDER BY key`,
+      [envId],
+    )
   ).rows;
   const raw = [];
   for (let i = 0; i < exps.length; i++) {
@@ -105,8 +129,24 @@ export async function detectInteractions(envId: number, opts: { alpha?: number; 
       const bC = b.variants[0].variation;
       for (const aT of a.variants.slice(1).map((v) => v.variation)) {
         for (const bT of b.variants.slice(1).map((v) => v.variation)) {
-          const stat = interactionTest({ aC_bC: cells.get(`${aC}|${bC}`), aT_bC: cells.get(`${aT}|${bC}`), aC_bT: cells.get(`${aC}|${bT}`), aT_bT: cells.get(`${aT}|${bT}`) }, minCell);
-          raw.push({ measured: a.key, metric: a.primary_metric, moderator: b.key, aTreatment: aT, bTreatment: bT, overlap, ...stat });
+          const stat = interactionTest(
+            {
+              aC_bC: cells.get(`${aC}|${bC}`),
+              aT_bC: cells.get(`${aT}|${bC}`),
+              aC_bT: cells.get(`${aC}|${bT}`),
+              aT_bT: cells.get(`${aT}|${bT}`),
+            },
+            minCell,
+          );
+          raw.push({
+            measured: a.key,
+            metric: a.primary_metric,
+            moderator: b.key,
+            aTreatment: aT,
+            bTreatment: bT,
+            overlap,
+            ...stat,
+          });
         }
       }
     }
@@ -121,11 +161,12 @@ export async function detectInteractions(envId: number, opts: { alpha?: number; 
     results: raw.map((r) => ({
       ...r,
       flagged: r.status === 'ready' && (r.pValue as number) < adjustedAlpha,
-      message: r.status !== 'ready'
-        ? `not enough data: smallest cell has ${r.minCellSize} units (need ${minCell})`
-        : (r.pValue as number) < adjustedAlpha
-          ? `POSSIBLE INTERACTION: "${r.measured}" effect is ${fmt(r.effectWhenBControl)} when "${r.moderator}"=control but ${fmt(r.effectWhenBTreatment)} when "${r.moderator}"=${r.bTreatment}`
-          : 'no evidence of interaction (absence of evidence is not proof of absence; interaction tests have low power)',
+      message:
+        r.status !== 'ready'
+          ? `not enough data: smallest cell has ${r.minCellSize} units (need ${minCell})`
+          : (r.pValue as number) < adjustedAlpha
+            ? `POSSIBLE INTERACTION: "${r.measured}" effect is ${fmt(r.effectWhenBControl)} when "${r.moderator}"=control but ${fmt(r.effectWhenBTreatment)} when "${r.moderator}"=${r.bTreatment}`
+            : 'no evidence of interaction (absence of evidence is not proof of absence; interaction tests have low power)',
     })),
   };
 }

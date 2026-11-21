@@ -12,7 +12,11 @@ let admin: string;
 let envId: number;
 
 async function call(method: string, path: string, body?: unknown) {
-  const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json', authorization: `Bearer ${admin}` }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(base + path, {
+    method,
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${admin}` },
+    body: body ? JSON.stringify(body) : undefined,
+  });
   return { status: r.status, body: await r.json() };
 }
 
@@ -36,13 +40,17 @@ beforeAll(async () => {
   srv = await startServer({ port: 0, workers: false });
   base = `http://127.0.0.1:${srv.port}`;
   const r = await fetch(`${base}/api/projects`, {
-    method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer prism-root-dev-key' },
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer prism-root-dev-key' },
     body: JSON.stringify({ key: `exp-${Date.now()}`, name: 'Exp', environments: ['dev'] }),
   });
   const p = await r.json();
   envId = p.environments[0].id;
   admin = p.environments[0].keys.admin;
-  const variations = [{ key: 'control', value: 'old' }, { key: 'treatment', value: 'new' }];
+  const variations = [
+    { key: 'control', value: 'old' },
+    { key: 'treatment', value: 'new' },
+  ];
   for (const key of ['checkout', 'banner', 'search']) {
     expect((await call('POST', `/api/envs/${envId}/flags`, { key, type: 'string', variations })).status).toBe(201);
   }
@@ -56,18 +64,37 @@ afterAll(async () => {
   redis.disconnect();
 });
 
-const variants = [{ variation: 'control', weight: 5000 }, { variation: 'treatment', weight: 5000 }];
+const variants = [
+  { variation: 'control', weight: 5000 },
+  { variation: 'treatment', weight: 5000 },
+];
 
 describe('experiments', () => {
   it('finds free layer ranges first-fit', () => {
     expect(findFreeRange([], 3000)).toBe(0);
-    expect(findFreeRange([{ start: 0, end: 3000 }, { start: 5000, end: 10000 }], 2000)).toBe(3000);
+    expect(
+      findFreeRange(
+        [
+          { start: 0, end: 3000 },
+          { start: 5000, end: 10000 },
+        ],
+        2000,
+      ),
+    ).toBe(3000);
     expect(findFreeRange([{ start: 0, end: 6000 }], 5000)).toBeNull();
   });
 
   it('allocates non-overlapping ranges in a layer and refuses when the layer is full', async () => {
     const mk = (key: string, flagKey: string) =>
-      call('POST', `/api/envs/${envId}/experiments`, { key, flagKey, layer: 'growth', variants, allocationPercent: 50, primaryMetric: 'buy', mde: 0.3 });
+      call('POST', `/api/envs/${envId}/experiments`, {
+        key,
+        flagKey,
+        layer: 'growth',
+        variants,
+        allocationPercent: 50,
+        primaryMetric: 'buy',
+        mde: 0.3,
+      });
     expect((await mk('e-checkout', 'checkout')).status).toBe(201);
     expect((await mk('e-banner', 'banner')).status).toBe(201);
     expect((await mk('e-search', 'search')).status).toBe(201);

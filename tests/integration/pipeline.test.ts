@@ -24,11 +24,23 @@ const post = (events: unknown[]) =>
 
 const ts = (offsetMs = 0) => new Date(Date.now() + offsetMs).toISOString();
 const exposure = (user: string, variation: string, at = ts()) => ({
-  id: randomUUID(), type: 'exposure', ts: at, flagKey: 'f', variation, experimentKey: 'exp1', unitKey: user, configVersion: 1,
+  id: randomUUID(),
+  type: 'exposure',
+  ts: at,
+  flagKey: 'f',
+  variation,
+  experimentKey: 'exp1',
+  unitKey: user,
+  configVersion: 1,
   context: { key: user, attributes: { country: 'IN' } },
 });
 const conversion = (user: string, at = ts(1000), value = 1, id = randomUUID()) => ({
-  id, type: 'conversion', ts: at, key: 'purchase', value, context: { key: user },
+  id,
+  type: 'conversion',
+  ts: at,
+  key: 'purchase',
+  value,
+  context: { key: user },
 });
 
 beforeAll(async () => {
@@ -98,7 +110,10 @@ describe('event ingestion', () => {
 
 describe('rollups', () => {
   it('aggregates per-variant metric values counting only post-exposure events', async () => {
-    await pool.query(`INSERT INTO metrics (env_id, key, type, event_key) VALUES ($1, 'buy', 'conversion', 'purchase'), ($1, 'revenue', 'mean', 'purchase')`, [envId]);
+    await pool.query(
+      `INSERT INTO metrics (env_id, key, type, event_key) VALUES ($1, 'buy', 'conversion', 'purchase'), ($1, 'revenue', 'mean', 'purchase')`,
+      [envId],
+    );
     await pool.query(
       `INSERT INTO experiments (env_id, key, flag_key, unit, variants, allocation, primary_metric, secondary_metrics, status)
        VALUES ($1, 'exp1', 'f', 'user', '[]', 10000, 'buy', '{revenue}', 'running')`,
@@ -107,13 +122,27 @@ describe('rollups', () => {
     const t0 = Date.now();
     const at = (ms: number) => new Date(t0 + ms).toISOString();
     await post([
-      exposure('a1', 'control', at(0)), exposure('a2', 'control', at(0)),
-      exposure('b1', 'treatment', at(0)), exposure('b2', 'treatment', at(0)),
+      exposure('a1', 'control', at(0)),
+      exposure('a2', 'control', at(0)),
+      exposure('b1', 'treatment', at(0)),
+      exposure('b2', 'treatment', at(0)),
       conversion('a1', at(-5000), 50), // before exposure: must be ignored
-      conversion('b1', at(1000), 10), conversion('b1', at(2000), 30), conversion('b2', at(1000), 20),
+      conversion('b1', at(1000), 10),
+      conversion('b1', at(2000), 30),
+      conversion('b2', at(1000), 20),
     ]);
-    await waitFor(async () => (await pool.query(`SELECT 1 FROM exposures WHERE env_id = $1 AND unit_key = 'b2'`, [envId])).rowCount === 1);
-    await waitFor(async () => (await pool.query(`SELECT count(*)::int n FROM events WHERE env_id = $1 AND user_key IN ('b1','b2','a1')`, [envId])).rows[0].n === 4);
+    await waitFor(
+      async () =>
+        (await pool.query(`SELECT 1 FROM exposures WHERE env_id = $1 AND unit_key = 'b2'`, [envId])).rowCount === 1,
+    );
+    await waitFor(
+      async () =>
+        (
+          await pool.query(`SELECT count(*)::int n FROM events WHERE env_id = $1 AND user_key IN ('b1','b2','a1')`, [
+            envId,
+          ])
+        ).rows[0].n === 4,
+    );
     await rollupExperiment(envId, 'exp1');
     const r = await pool.query(
       `SELECT metric_key, variation, units, total, total_sq, converters FROM experiment_rollups
@@ -125,7 +154,14 @@ describe('rollups', () => {
       { metric_key: 'buy', variation: 'control', units: 3, total: 1, total_sq: 1, converters: 1 },
       { metric_key: 'buy', variation: 'treatment', units: 2, total: 2, total_sq: 2, converters: 2 },
       { metric_key: 'revenue', variation: 'control', units: 3, total: 1, total_sq: 1, converters: 1 },
-      { metric_key: 'revenue', variation: 'treatment', units: 2, total: 60, total_sq: 40 * 40 + 20 * 20, converters: 2 },
+      {
+        metric_key: 'revenue',
+        variation: 'treatment',
+        units: 2,
+        total: 60,
+        total_sq: 40 * 40 + 20 * 20,
+        converters: 2,
+      },
     ]);
   });
 });

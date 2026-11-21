@@ -39,8 +39,17 @@ export async function auditSamples(c: PoolClient, samples: Sample[]): Promise<vo
       await c.query(
         `INSERT INTO drift_incidents (env_id, flag_key, config_version, sdk, context, sdk_variation, server_variation, sdk_bucket, server_bucket)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [envId, event.flagKey, event.configVersion, event.sdk, JSON.stringify(event.context), event.variation, ref.variation,
-          event.bucket ?? null, ref.bucket ?? null],
+        [
+          envId,
+          event.flagKey,
+          event.configVersion,
+          event.sdk,
+          JSON.stringify(event.context),
+          event.variation,
+          ref.variation,
+          event.bucket ?? null,
+          ref.bucket ?? null,
+        ],
       );
     }
     perEnv.set(envId, stat);
@@ -57,7 +66,8 @@ export async function auditSamples(c: PoolClient, samples: Sample[]): Promise<vo
 }
 
 export async function driftReport(envId: number, limit = 20) {
-  const totals = (await pool.query('SELECT checked, mismatched FROM drift_checks WHERE env_id = $1', [envId])).rows[0] ?? { checked: 0, mismatched: 0 };
+  const totals = (await pool.query('SELECT checked, mismatched FROM drift_checks WHERE env_id = $1', [envId]))
+    .rows[0] ?? { checked: 0, mismatched: 0 };
   const bySdk = (
     await pool.query(
       `SELECT sdk, flag_key AS "flagKey", count(*)::int AS incidents, max(detected_at) AS "lastSeen"

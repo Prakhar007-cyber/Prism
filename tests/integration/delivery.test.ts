@@ -50,7 +50,9 @@ describe('config delivery', () => {
     expect(first.status).toBe(200);
     expect(first.body.version).toBe(1);
     const etag = first.headers.get('etag') as string;
-    const again = await fetch(`${base}/v1/config`, { headers: { authorization: `Bearer ${keys.server}`, 'if-none-match': etag } });
+    const again = await fetch(`${base}/v1/config`, {
+      headers: { authorization: `Bearer ${keys.server}`, 'if-none-match': etag },
+    });
     expect(again.status).toBe(304);
   });
 
@@ -75,24 +77,46 @@ describe('config delivery', () => {
     };
     await readUntil(1);
     // Warm the in-memory cache, then publish through the API.
-    await api('/v1/evaluate', keys.client, { method: 'POST', body: JSON.stringify({ context: { key: 'u1' } }) });
-    const put = await api(`/api/envs/${envId}/flags/new-nav`, keys.admin, { method: 'PUT', body: JSON.stringify(boolFlag('new-nav', 100)) });
+    await api('/v1/evaluate', keys.client, {
+      method: 'POST',
+      body: JSON.stringify({ context: { key: 'u1' } }),
+    });
+    const put = await api(`/api/envs/${envId}/flags/new-nav`, keys.admin, {
+      method: 'PUT',
+      body: JSON.stringify(boolFlag('new-nav', 100)),
+    });
     expect(put.status).toBe(200);
     await readUntil(2);
     expect(versions).toEqual([1, 2]);
     await reader.cancel();
 
-    const ev = await api('/v1/evaluate', keys.client, { method: 'POST', body: JSON.stringify({ context: { key: 'u1' } }) });
+    const ev = await api('/v1/evaluate', keys.client, {
+      method: 'POST',
+      body: JSON.stringify({ context: { key: 'u1' } }),
+    });
     expect(ev.body.version).toBe(2);
-    expect(ev.body.results['new-nav']).toMatchObject({ variation: 'on', value: true, reason: { kind: 'FALLTHROUGH' } });
+    expect(ev.body.results['new-nav']).toMatchObject({
+      variation: 'on',
+      value: true,
+      reason: { kind: 'FALLTHROUGH' },
+    });
   });
 
   it('kill switch and rollback publish immediately and are audited', async () => {
-    const kill = await api(`/api/envs/${envId}/flags/new-nav/kill`, keys.admin, { method: 'POST', body: '{}' });
+    const kill = await api(`/api/envs/${envId}/flags/new-nav/kill`, keys.admin, {
+      method: 'POST',
+      body: '{}',
+    });
     expect(kill.body.killSwitch).toBe(true);
-    const ev = await api('/v1/evaluate', keys.server, { method: 'POST', body: JSON.stringify({ context: { key: 'u1' } }) });
+    const ev = await api('/v1/evaluate', keys.server, {
+      method: 'POST',
+      body: JSON.stringify({ context: { key: 'u1' } }),
+    });
     expect(ev.body.results['new-nav'].reason.kind).toBe('KILL_SWITCH');
-    const rb = await api(`/api/envs/${envId}/rollback`, keys.admin, { method: 'POST', body: JSON.stringify({ version: 2 }) });
+    const rb = await api(`/api/envs/${envId}/rollback`, keys.admin, {
+      method: 'POST',
+      body: JSON.stringify({ version: 2 }),
+    });
     expect(rb.status).toBe(200);
     const audit = await api(`/api/envs/${envId}/audit`, keys.admin);
     expect(audit.body.map((a: { action: string }) => a.action)).toEqual(
@@ -101,7 +125,10 @@ describe('config delivery', () => {
   });
 
   it('returns a consistent error shape for invalid input', async () => {
-    const r = await api(`/api/envs/${envId}/flags/bad`, keys.admin, { method: 'PUT', body: JSON.stringify({ type: 'boolean' }) });
+    const r = await api(`/api/envs/${envId}/flags/bad`, keys.admin, {
+      method: 'PUT',
+      body: JSON.stringify({ type: 'boolean' }),
+    });
     expect(r.status).toBe(400);
     expect(r.body.error.code).toBe('validation_error');
   });

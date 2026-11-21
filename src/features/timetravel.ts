@@ -19,7 +19,11 @@ import { getAtTime, listVersions } from '../store/versions';
 
 type AttrSource = 'provided' | 'latest-known' | 'none';
 
-async function resolveContext(envId: number, userKey: string, attrs?: Record<string, unknown>): Promise<{ ctx: EvalContext; source: AttrSource }> {
+async function resolveContext(
+  envId: number,
+  userKey: string,
+  attrs?: Record<string, unknown>,
+): Promise<{ ctx: EvalContext; source: AttrSource }> {
   if (attrs) return { ctx: { key: userKey, attributes: attrs }, source: 'provided' };
   const r = await pool.query('SELECT attributes FROM contexts WHERE env_id = $1 AND user_key = $2', [envId, userKey]);
   if (r.rows[0]) return { ctx: { key: userKey, attributes: r.rows[0].attributes }, source: 'latest-known' };
@@ -44,14 +48,31 @@ export interface WhyAnswer {
   trail: string[];
 }
 
-export async function why(envId: number, flagKey: string, userKey: string, at: Date, attrs?: Record<string, unknown>): Promise<WhyAnswer> {
+export async function why(
+  envId: number,
+  flagKey: string,
+  userKey: string,
+  at: Date,
+  attrs?: Record<string, unknown>,
+): Promise<WhyAnswer> {
   const v = await getAtTime(pool, envId, at);
   const { ctx, source } = await resolveContext(envId, userKey, attrs);
   const r = evaluate(compile(v.doc, v.version), flagKey, ctx, { explain: true });
   return {
-    flagKey, userKey, at: at.toISOString(), version: v.version, publishedAt: new Date(v.publishedAt).toISOString(),
-    publishedBy: v.createdBy, versionMessage: v.message, attributesSource: source, context: ctx,
-    variation: r.variation, value: r.value, reason: r.reason, bucket: r.bucket ?? null, experiment: r.experiment ?? null,
+    flagKey,
+    userKey,
+    at: at.toISOString(),
+    version: v.version,
+    publishedAt: new Date(v.publishedAt).toISOString(),
+    publishedBy: v.createdBy,
+    versionMessage: v.message,
+    attributesSource: source,
+    context: ctx,
+    variation: r.variation,
+    value: r.value,
+    reason: r.reason,
+    bucket: r.bucket ?? null,
+    experiment: r.experiment ?? null,
     trail: r.trail ?? [],
   };
 }
@@ -79,8 +100,13 @@ export async function timeline(envId: number, flagKey: string, userKey: string, 
     const r = evaluate(compile(v.doc, v.version), flagKey, ctx);
     if (prev === undefined ? r.variation !== null : r.variation !== prev) {
       changes.push({
-        version: v.version, publishedAt: new Date(v.publishedAt).toISOString(), publishedBy: v.createdBy, message: v.message,
-        from: prev ?? null, to: r.variation, reason: r.reason.kind + (r.reason.ruleId ? ` (rule ${r.reason.ruleId})` : ''),
+        version: v.version,
+        publishedAt: new Date(v.publishedAt).toISOString(),
+        publishedBy: v.createdBy,
+        message: v.message,
+        from: prev ?? null,
+        to: r.variation,
+        reason: r.reason.kind + (r.reason.ruleId ? ` (rule ${r.reason.ruleId})` : ''),
       });
     }
     prev = r.variation;

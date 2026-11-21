@@ -16,7 +16,11 @@ let envId: number;
 const snapshotPath = '.data/test-sdk-snapshot.json';
 
 async function put(path: string, body: unknown) {
-  const r = await fetch(base + path, { method: 'PUT', headers: { 'content-type': 'application/json', authorization: `Bearer ${keys.admin}` }, body: JSON.stringify(body) });
+  const r = await fetch(base + path, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${keys.admin}` },
+    body: JSON.stringify(body),
+  });
   expect(r.status).toBe(200);
 }
 
@@ -44,7 +48,12 @@ afterAll(async () => {
 
 describe('PrismClient', () => {
   it('evaluates locally, streams updates, and persists snapshots', async () => {
-    const client = new PrismClient({ baseUrl: base, sdkKey: keys.server, snapshotPath, flushIntervalMs: 60_000 });
+    const client = new PrismClient({
+      baseUrl: base,
+      sdkKey: keys.server,
+      snapshotPath,
+      flushIntervalMs: 60_000,
+    });
     const init = await client.init();
     expect(init).toEqual({ source: 'network', version: 2 });
     const before = client.variation('checkout', { key: 'user-1' }, false);
@@ -60,7 +69,12 @@ describe('PrismClient', () => {
   });
 
   it('falls back to the last snapshot on disk when the server is unreachable', async () => {
-    const offline = new PrismClient({ baseUrl: 'http://127.0.0.1:1', sdkKey: 'x', snapshotPath, streaming: false });
+    const offline = new PrismClient({
+      baseUrl: 'http://127.0.0.1:1',
+      sdkKey: 'x',
+      snapshotPath,
+      streaming: false,
+    });
     const init = await offline.init();
     expect(init).toEqual({ source: 'disk', version: 3 });
     expect(offline.variation('checkout', { key: 'anyone' }, false)).toBe(true);
@@ -76,7 +90,12 @@ describe('PrismClient', () => {
 
   it('deduplicates exposures client-side', () => {
     const doc = { flags: { f: boolFlag('f', 100) }, segments: {}, experiments: {} };
-    const c = new PrismClient({ baseUrl: 'http://127.0.0.1:1', sdkKey: 'x', bootstrap: { version: 1, doc }, auditSampleRate: 0 });
+    const c = new PrismClient({
+      baseUrl: 'http://127.0.0.1:1',
+      sdkKey: 'x',
+      bootstrap: { version: 1, doc },
+      auditSampleRate: 0,
+    });
     for (let i = 0; i < 100; i++) c.variation('f', { key: 'same-user' }, false);
     c.variation('f', { key: 'other-user' }, false);
     expect(c.pendingEvents).toBe(2);
@@ -96,7 +115,13 @@ describe('EventQueue', () => {
 
   it('flushes when the batch is full and on close', async () => {
     const f = fakeFetch([]);
-    const q = new EventQueue({ baseUrl: 'http://x', sdkKey: 'k', flushIntervalMs: 60_000, maxBatch: 10, fetchImpl: f.impl });
+    const q = new EventQueue({
+      baseUrl: 'http://x',
+      sdkKey: 'k',
+      flushIntervalMs: 60_000,
+      maxBatch: 10,
+      fetchImpl: f.impl,
+    });
     for (let i = 0; i < 25; i++) q.push({ type: 'custom', key: 'e' });
     await q.flush();
     await q.close();
@@ -106,7 +131,13 @@ describe('EventQueue', () => {
 
   it('flushes on the interval', async () => {
     const f = fakeFetch([]);
-    const q = new EventQueue({ baseUrl: 'http://x', sdkKey: 'k', flushIntervalMs: 50, maxBatch: 100, fetchImpl: f.impl });
+    const q = new EventQueue({
+      baseUrl: 'http://x',
+      sdkKey: 'k',
+      flushIntervalMs: 50,
+      maxBatch: 100,
+      fetchImpl: f.impl,
+    });
     q.push({ type: 'custom', key: 'e' });
     await new Promise((r) => setTimeout(r, 150));
     expect(f.calls).toEqual([1]);
@@ -115,7 +146,13 @@ describe('EventQueue', () => {
 
   it('keeps events and retries after 429 backpressure', async () => {
     const f = fakeFetch([429]);
-    const q = new EventQueue({ baseUrl: 'http://x', sdkKey: 'k', flushIntervalMs: 60_000, maxBatch: 100, fetchImpl: f.impl });
+    const q = new EventQueue({
+      baseUrl: 'http://x',
+      sdkKey: 'k',
+      flushIntervalMs: 60_000,
+      maxBatch: 100,
+      fetchImpl: f.impl,
+    });
     q.push({ type: 'custom', key: 'e' });
     await q.flush();
     expect(q.pending).toBe(1);

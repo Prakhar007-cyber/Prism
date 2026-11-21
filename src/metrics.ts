@@ -38,7 +38,9 @@ export async function renderMetrics(): Promise<string> {
   }
   const [streamLen, deadLen] = await Promise.all([redis.xlen(keys.events), redis.xlen(keys.deadLetter)]);
   lines.push(`prism_event_stream_length ${streamLen}`, `prism_dead_letter_length ${deadLen}`);
-  const drift = await pool.query('SELECT COALESCE(SUM(checked),0) AS c, COALESCE(SUM(mismatched),0) AS m FROM drift_checks');
+  const drift = await pool.query(
+    'SELECT COALESCE(SUM(checked),0) AS c, COALESCE(SUM(mismatched),0) AS m FROM drift_checks',
+  );
   lines.push(`prism_drift_checks_total ${drift.rows[0].c}`, `prism_drift_mismatches_total ${drift.rows[0].m}`);
   return lines.join('\n') + '\n';
 }

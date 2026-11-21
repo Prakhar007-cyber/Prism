@@ -4,7 +4,9 @@ import { tx } from '../src/db';
 import { initEnvironment } from '../src/store/versions';
 import type { FlagConfig } from '../src/core/types';
 
-export async function makeEnv(opts: { requiresApproval?: boolean } = {}): Promise<{ projectId: number; envId: number }> {
+export async function makeEnv(
+  opts: { requiresApproval?: boolean } = {},
+): Promise<{ projectId: number; envId: number }> {
   return tx(async (c) => {
     const key = `p-${randomUUID().slice(0, 8)}`;
     const p = await c.query('INSERT INTO projects (key, name) VALUES ($1, $1) RETURNING id', [key]);
@@ -34,7 +36,12 @@ export function boolFlag(key: string, onPercent: number, extra: Partial<FlagConf
     overrides: {},
     prerequisites: [],
     rules: [],
-    fallthrough: { rollout: [{ variation: 'on', weight: on }, { variation: 'off', weight: 10000 - on }] },
+    fallthrough: {
+      rollout: [
+        { variation: 'on', weight: on },
+        { variation: 'off', weight: 10000 - on },
+      ],
+    },
     ...extra,
   };
 }
@@ -48,4 +55,3 @@ export async function waitFor(check: () => Promise<boolean>, timeoutMs = 10_000)
   }
   throw new Error('timed out waiting for condition');
 }
-
