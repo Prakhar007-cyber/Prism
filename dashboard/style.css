@@ -1,0 +1,169 @@
+/*
+ * dashboard/style.css - color tokens (light + dark), page layout, header/nav, cards and tables.
+ *
+ * Colors are tokens on :root so the whole page switches to dark mode in one place.
+ * No framework, no build step: the dashboard is static files served by the Prism server.
+ */
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --text: #1b1f24;
+  --muted: #5f6b7a;
+  --line: #e2e6eb;
+  --accent: #3b5bdb;
+  --accent-soft: #e7ecff;
+  --good: #2b8a3e;
+  --good-soft: #e3f5e8;
+  --bad: #c92a2a;
+  --bad-soft: #fdeaea;
+  --warn: #b35c00;
+  --warn-soft: #fff3e0;
+  --v1: #3b5bdb;
+  --v2: #e8590c;
+  --v3: #2b8a3e;
+  --v4: #ae3ec9;
+  --v5: #0c8599;
+  --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418;
+    --panel: #1a1e24;
+    --text: #e6e9ed;
+    --muted: #97a1ad;
+    --line: #2c323a;
+    --accent: #7b93ff;
+    --accent-soft: #232b48;
+    --good: #69db7c;
+    --good-soft: #1d3324;
+    --bad: #ff8787;
+    --bad-soft: #3b2023;
+    --warn: #ffb35c;
+    --warn-soft: #3a2b17;
+    --v1: #7b93ff;
+    --v2: #ff922b;
+    --v3: #69db7c;
+    --v4: #da77f2;
+    --v5: #3bc9db;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/1.5 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 12px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+header h1 {
+  font-size: 17px;
+  margin: 0;
+  letter-spacing: 0.2px;
+}
+header h1 span {
+  color: var(--muted);
+  font-weight: 400;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+nav a {
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+}
+nav a:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+nav a.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.spacer {
+  flex: 1;
+}
+main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 16px 60px;
+}
+h2 {
+  font-size: 18px;
+  margin: 4px 0 12px;
+}
+h3 {
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+.grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 12px;
+}
+.mono {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th,
+td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+th {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+tr.clickable {
+  cursor: pointer;
+}
+tr.clickable:hover td {
+  background: var(--bg);
+}
+tr.selected td {
+  background: var(--accent-soft);
+}

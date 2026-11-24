@@ -1,0 +1,181 @@
+/*
+ * dashboard/components.css - styles for reusable pieces: badges, rollout bars, progress bars,
+ * alerts, reason trails, forms and confidence-interval bars. Tokens come from style.css.
+ */
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.badge.good {
+  background: var(--good-soft);
+  color: var(--good);
+  border-color: transparent;
+}
+.badge.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+  border-color: transparent;
+}
+.badge.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: transparent;
+}
+.badge.info {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: transparent;
+}
+.bar {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--line);
+  min-width: 120px;
+}
+.bar > div {
+  height: 100%;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+.progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.progress > div {
+  height: 100%;
+  background: var(--accent);
+}
+.stat {
+  font-size: 24px;
+  font-weight: 650;
+}
+.alert {
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin: 8px 0;
+}
+.alert.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.alert.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.alert.good {
+  background: var(--good-soft);
+  color: var(--good);
+}
+.alert.info {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+pre.trail {
+  margin: 0;
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 8px;
+  font: 12.5px/1.6 var(--mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+form.inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+input,
+select,
+button {
+  font: inherit;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
+button {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+}
+button.secondary {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--line);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ci {
+  position: relative;
+  height: 18px;
+  background: var(--bg);
+  border-radius: 4px;
+  min-width: 160px;
+}
+.ci .zero {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--muted);
+}
+.ci .range {
+  position: absolute;
+  top: 5px;
+  height: 8px;
+  border-radius: 4px;
+}
+.connect {
+  max-width: 460px;
+  margin: 60px auto;
+}
+.connect input {
+  width: 100%;
+}
+@media (max-width: 640px) {
+  header {
+    padding: 10px 16px;
+  }
+  th,
+  td {
+    padding: 6px;
+  }
+}

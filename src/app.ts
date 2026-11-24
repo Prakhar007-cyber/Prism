@@ -1,9 +1,11 @@
 /**
- * app.ts - builds the Express application: JSON parsing, routers, health/metrics, error handler.
+ * app.ts - builds the Express application: JSON parsing, routers, health/metrics, the static
+ * read-only dashboard (/dashboard), and the error handler.
  *
  * Kept separate from server.ts so tests and benchmarks can mount the app on a random port
  * without starting background workers.
  */
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { pool } from './db';
 import { redis } from './redis';
@@ -34,6 +36,10 @@ export function createApp(): express.Express {
   app.get('/metrics', async (_req, res) => {
     res.type('text/plain').send(await renderMetrics());
   });
+
+  // Read-only dashboard: static files that call the API below with the user's own key.
+  app.use('/dashboard', express.static(fileURLToPath(new URL('../dashboard', import.meta.url))));
+  app.get('/', (_req, res) => res.redirect('/dashboard/'));
 
   app.use(sdkRouter);
   app.use(eventsRouter);

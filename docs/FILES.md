@@ -1,6 +1,6 @@
 # Every source file, in plain English
 
-48 source files, about 6,200 lines. All are under 250 lines except `pipeline/consumer.ts` (266). Read them in the order of the sections below:
+48 server/SDK/tool source files (about 6,200 lines) plus 10 dashboard files (about 1,370 lines). All are under 250 lines except `pipeline/consumer.ts` (266). Read them in the order of the sections below:
 the core engine first (pure, no I/O), then storage, then the HTTP layer, then pipelines, stats,
 the original features, and finally the SDKs and tools.
 
@@ -101,6 +101,23 @@ the original features, and finally the SDKs and tools.
 | `simulate-stats.ts` (202) | Feature E: FPR, power, peeking, Bonferroni, SRM Monte Carlo. |
 | `bench.ts` (225) | Starts a child-process server on a free port, latency benchmarks 1–3, writes `docs/benchmarks.md`. |
 | `bench-data.ts` (204) | Benchmarks 4–6 (ingestion, 1M-event results with a work_mem diagnostic, 50k-user simulation) and cleanup. |
+
+## 11. Dashboard (`dashboard/`): static, read-only, served at `/dashboard`
+
+Plain browser JavaScript (ES modules), no framework and no build step. Every value comes from the
+REST API using the key the viewer pastes in; elements are built with `textContent`, never `innerHTML`.
+
+| file | what it does |
+|---|---|
+| `index.html` (37) | Page shell: header, tabs, environment picker. |
+| `style.css` (169) / `components.css` (181) | Color tokens (light + dark), layout; badges, bars, alerts, CI bars. |
+| `js/api.js` (80) | Authenticated `fetch` wrapper, session (key + env) in localStorage with safe fallbacks. |
+| `js/ui.js` (140) | `h()` element builder, tables, rollout/progress bars, number and time formatters, condition text. |
+| `js/main.js` (126) | Connect screen, environment picker, hash routing between views. |
+| `js/flags.js` (166) | Flags table and detail panel (rules, prerequisite tree, dependents, experiments). |
+| `js/experiments.js` (145) | Experiment list and results: SRM, peeking guard, comparisons with interval bars. |
+| `js/insights.js` (197) | Why & timeline (A) and draft simulation (B). |
+| `js/health.js` (127) | Versions + audit log; health, drift auditor (C), interaction detector (D). |
 
 ## Non-code files worth knowing
 

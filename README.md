@@ -87,6 +87,20 @@ npm run bench                 # benchmarks -> docs/benchmarks.md (~8 min; needs 
 `--url --key --env` or `PRISM_URL / PRISM_KEY / PRISM_ENV`. Run `npm link` once to get a global
 `prism` command.
 
+### Dashboard
+
+Open <http://localhost:4000/dashboard/> and paste an admin key (from `.prism-cli.json`) or the
+root key. It is a **read-only** view over the same REST API, written as plain HTML/CSS/ES modules with no
+framework or build step:
+
+- **Flags**: state, rules, fallthrough rollout bars, and each flag's dependency graph.
+- **Experiments**: SRM check first, then progress toward the planned sample (the peeking guard), then
+  comparisons with confidence-interval bars.
+- **Why & timeline** (feature A), **Simulate** a draft (feature B), **History** (versions + audit log),
+  **Health** (drift auditor, feature C, and the interaction detector, feature D).
+
+It cannot publish, kill or roll back anything; those stay in the CLI/API where approvals and auditing apply.
+
 ## API examples
 
 ```bash
@@ -186,7 +200,7 @@ Decisions made where the brief was ambiguous (simplest option that satisfies it)
 
 ## Limitations (intentionally out of scope)
 
-- No web UI; single-region, single-machine deployment; no multi-tenant isolation beyond API keys.
+- Only a read-only dashboard (no editing UI); single-region, single-machine deployment; no multi-tenant isolation beyond API keys.
 - Fixed-horizon statistics only: no sequential testing, CUPED variance reduction, or Bayesian analysis.
 - Rollups are recomputed, not incremental; the events table is not partitioned.
 - Time-travel replays config history, not user-attribute history (it labels which attributes it used).

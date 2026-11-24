@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  dashboard/index.html - entry page of the read-only Prism dashboard, served at /dashboard.
+
+  It is a thin view over the existing REST API: every number on screen comes from an /api call
+  made with the key you paste in. There is no extra backend code and nothing here can publish,
+  kill or roll back; those stay in the API and CLI, where they are audited.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prism Dashboard</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="components.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Prism <span>dashboard</span></h1>
+      <nav id="tabs" hidden>
+        <a href="#flags">Flags</a>
+        <a href="#experiments">Experiments</a>
+        <a href="#why">Why &amp; timeline</a>
+        <a href="#simulate">Simulate</a>
+        <a href="#history">History</a>
+        <a href="#health">Health</a>
+      </nav>
+      <div class="spacer"></div>
+      <div id="env-bar" hidden>
+        <select id="env-select" aria-label="Environment"></select>
+        <button id="disconnect" class="secondary" type="button">Disconnect</button>
+      </div>
+    </header>
+    <main id="view"></main>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

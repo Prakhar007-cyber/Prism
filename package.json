@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:python": "python packages/sdk-python/test_conformance.py",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src packages scripts tests",
+    "lint": "eslint src packages scripts tests dashboard",
     "format": "prettier --write .",
     "gen-conformance": "tsx scripts/gen-conformance.ts",
     "simulate-stats": "tsx scripts/simulate-stats.ts",
