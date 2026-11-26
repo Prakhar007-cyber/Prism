@@ -1,0 +1,98 @@
+/* docs/guide/guide.css - print styles for the Hinglish guide PDF (A4, page numbers in the footer). */
+@page {
+  size: A4;
+  margin: 14mm 13mm 14mm 13mm;
+  @bottom-center {
+    content: counter(page);
+    font: 9pt 'Segoe UI', sans-serif;
+    color: #777;
+  }
+  @top-right {
+    content: 'Prism - Poora Guide (Hinglish)';
+    font: 8pt 'Segoe UI', sans-serif;
+    color: #999;
+  }
+}
+@page :first {
+  @bottom-center { content: none; }
+  @top-right { content: none; }
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 10pt/1.48 'Segoe UI', 'Nirmala UI', system-ui, sans-serif; color: #1d2330; margin: 0; }
+.mk { font-size: 1px; color: #fff; position: absolute; }
+h1, h2, h3 { color: #17204a; line-height: 1.25; break-after: avoid; position: relative; }
+h1 {
+  font-size: 22pt;
+  margin: 22pt 0 12pt;
+  padding-bottom: 8pt;
+  border-bottom: 3px solid #3b5bdb;
+}
+h2 { font-size: 14pt; margin: 14pt 0 5pt; color: #263b9e; }
+h3 { font-size: 11.5pt; margin: 10pt 0 3pt; }
+p { margin: 0 0 5pt; text-align: left; }
+ul, ol { margin: 0 0 8pt; padding-left: 20pt; }
+li { margin-bottom: 2pt; }
+strong { color: #0f1630; }
+a { color: #2b47c7; text-decoration: none; }
+code {
+  font: 9pt Consolas, 'Cascadia Mono', monospace;
+  background: #eef1f8;
+  padding: 0 3px;
+  border-radius: 3px;
+  color: #8a2148;
+}
+table { width: 100%; border-collapse: collapse; margin: 5pt 0 8pt; font-size: 9.1pt; break-inside: auto; }
+th, td { border: 1px solid #d5dae5; padding: 3pt 5pt; vertical-align: top; text-align: left; }
+th { background: #eef1fb; color: #17204a; }
+tr { break-inside: avoid; }
+.code { margin: 5pt 0 8pt; border: 1px solid #d9deea; border-radius: 5px; overflow: hidden; }
+.code-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10pt;
+  background: #e9edf7;
+  padding: 3pt 8pt;
+  font: 8pt Consolas, monospace;
+  color: #3a4566;
+  break-after: avoid;
+}
+.code pre { margin: 0; padding: 3pt 0; background: #fafbfe; font: 7.7pt/1.34 Consolas, 'Cascadia Mono', monospace; }
+.code .ln { white-space: pre-wrap; word-break: break-all; padding: 0 8pt 0 38pt; text-indent: -30pt; }
+.code .ln::before {
+  content: attr(data-n);
+  display: inline-block;
+  width: 24pt;
+  margin-right: 6pt;
+  text-align: right;
+  color: #a3abbd;
+  text-indent: 0;
+}
+.code .c { color: #6b7a8f; font-style: italic; }
+.code .s { color: #217a3c; }
+.code .n { color: #b35c00; }
+.code .k { color: #2b47c7; font-weight: 600; }
+.box { border-radius: 6px; padding: 7pt 10pt; margin: 8pt 0 10pt; break-inside: avoid; }
+.box p:last-child { margin-bottom: 0; }
+.box.note { background: #eef3ff; border-left: 4px solid #3b5bdb; }
+.box.tip { background: #fff5e6; border-left: 4px solid #e8890c; }
+.box.qa { background: #ecf8ef; border-left: 4px solid #2b8a3e; }
+.pb { break-after: page; }
+section > h1:first-child { break-before: page; margin-top: 0; }
+.toc { break-before: page; }
+.toc-title { break-before: avoid; }
+.toc-1, .toc-2 { display: flex; align-items: baseline; gap: 4pt; }
+.toc-1 { font-weight: 650; margin-top: 5pt; font-size: 10pt; line-height: 1.3; }
+.toc-2 { padding-left: 16pt; font-size: 8.8pt; line-height: 1.28; color: #333; }
+.toc a { color: inherit; }
+.toc .dots { flex: 1; border-bottom: 1px dotted #aab; transform: translateY(-3pt); }
+.toc .pg { min-width: 20pt; text-align: right; }
+figure { margin: 8pt 0 12pt; text-align: center; break-inside: avoid; }
+figcaption { font-size: 9pt; color: #556; margin-top: 4pt; }
+svg text { font-family: 'Segoe UI', sans-serif; }
+.cover { height: 260mm; display: flex; flex-direction: column; justify-content: center; }
+.cover .eyebrow { color: #3b5bdb; font-weight: 700; letter-spacing: 2px; font-size: 10pt; }
+.cover h1.title { border: 0; font-size: 44pt; margin: 6pt 0 0; break-before: avoid; }
+.cover .sub { font-size: 15pt; color: #3a4566; margin: 8pt 0 26pt; max-width: 150mm; }
+.cover .meta { font-size: 10.5pt; color: #556; border-top: 1px solid #ccd; padding-top: 10pt; max-width: 150mm; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
